@@ -1,5 +1,5 @@
 ---
-last_mapped_commit: 70e6efdf66edc6f597ad79127bb47c778a6098ae
+last_mapped_commit: 7f07066cb9c902c194425d994e226c56bd6ba635
 last_mapped_at: 2026-11-11
 ---
 # Codebase Structure
