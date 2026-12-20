@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:image_picker/image_picker.dart';
 import '../widgets/app_bottom_nav_bar.dart';
 import '../widgets/app_side_drawer.dart';
 import '../user_data.dart';
 import '../services/api_service.dart';
+import '../services/language_service.dart';
 
 class _C {
   static const parchmentBg = Color(0xFFFDFAF3);
@@ -39,12 +41,146 @@ class _ProfileScreenState extends State<ProfileScreen> {
   late String _savedZodiac = UserData.zodiac;
   late String _savedAddress = UserData.address;
 
+  List<Map<String, dynamic>> _userBookings = [];
+  bool _isLoadingBookings = true;
+
+  List<Map<String, dynamic>> _userFavorites = [];
+  bool _isLoadingFavorites = true;
+
+  bool _isUploadingPhoto = false;
+
   @override
   void initState() {
     super.initState();
     _resetBuffers();
     _loadUserProfile();
+    _loadUserBookings();
+    _loadFavorites();
+    languageService.addListener(_onLangChange);
   }
+
+  void _onLangChange() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    languageService.removeListener(_onLangChange);
+    super.dispose();
+  }
+
+  Future<void> _loadUserBookings() async {
+    setState(() => _isLoadingBookings = true);
+    try {
+      final list = await ApiService.getUserBookings();
+      if (mounted) {
+        setState(() {
+          _userBookings = list;
+          _isLoadingBookings = false;
+        });
+      }
+    } catch (e) {
+      debugPrint('Failed to load user bookings in profile: $e');
+      if (mounted) setState(() => _isLoadingBookings = false);
+    }
+  }
+
+  Future<void> _loadFavorites() async {
+    setState(() => _isLoadingFavorites = true);
+    try {
+      final favs = await ApiService.getFavorites();
+      if (mounted) {
+        setState(() {
+          _userFavorites = favs;
+          _isLoadingFavorites = false;
+        });
+      }
+    } catch (e) {
+      debugPrint('Failed to load user favorites: $e');
+      if (mounted) setState(() => _isLoadingFavorites = false);
+    }
+  }
+
+  Future<void> _pickAndUploadPhoto() async {
+    try {
+      final picker = ImagePicker();
+      final picked = await picker.pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 1024,
+        maxHeight: 1024,
+        imageQuality: 85,
+      );
+      if (picked == null) return;
+
+      setState(() => _isUploadingPhoto = true);
+      final bytes = await picked.readAsBytes();
+      final res = await ApiService.uploadProfilePicture(bytes, filename: picked.name);
+
+      if (res['success'] == true && res['url'] != null) {
+        final newUrl = res['url'].toString();
+        UserData.updateProfilePicture(newUrl);
+        if (mounted) {
+          setState(() => _isUploadingPhoto = false);
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                languageService.isHindi
+                    ? 'प्रोफ़ाइल फ़ोटो सफलतापूर्वक अपडेट की गई!'
+                    : 'Profile photo updated successfully!',
+              ),
+              backgroundColor: const Color(0xFF16A34A),
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+        }
+      } else {
+        throw Exception(res['message'] ?? 'Upload failed');
+      }
+    } catch (e) {
+      debugPrint('Photo upload error: $e');
+      if (mounted) {
+        setState(() => _isUploadingPhoto = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              languageService.isHindi
+                  ? 'फ़ोटो अपलोड विफल रहा। कृपया पुनः प्रयास करें।'
+                  : 'Photo upload failed. Please try again.',
+            ),
+            backgroundColor: const Color(0xFFDC2626),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    }
+  }
+
+  Future<void> _removeFavoritePandit(String panditId) async {
+    try {
+      final res = await ApiService.removeFavorite(panditId);
+      if (res['success'] == true) {
+        if (mounted) {
+          setState(() {
+            _userFavorites.removeWhere((f) => (f['panditId'] ?? f['id'])?.toString() == panditId);
+          });
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                languageService.isHindi
+                    ? 'पसंदीदा सूची से हटाया गया'
+                    : 'Removed from favorites',
+              ),
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+        }
+      }
+    } catch (e) {
+      debugPrint('Failed to remove favorite: $e');
+    }
+  }
+
+
 
   void _resetBuffers() {
     _savedName = UserData.name;
@@ -88,6 +224,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           final fetchedZodiac = user['zodiac']?.toString();
           final fetchedCity = user['city']?.toString();
           final fetchedAddress = user['address']?.toString();
+          final fetchedPic = (user['profilePictureUrl'] ?? user['profilePicUrl'])?.toString();
 
           UserData.save(
             name: (fetchedName != null && fetchedName.trim().isNotEmpty) ? fetchedName : UserData.name,
@@ -100,6 +237,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             zodiac: (fetchedZodiac != null && fetchedZodiac.trim().isNotEmpty) ? fetchedZodiac : UserData.zodiac,
             city: (fetchedCity != null && fetchedCity.trim().isNotEmpty) ? fetchedCity : UserData.city,
             address: (fetchedAddress != null && fetchedAddress.trim().isNotEmpty) ? fetchedAddress : UserData.address,
+            profilePictureUrl: (fetchedPic != null && fetchedPic.trim().isNotEmpty) ? fetchedPic : UserData.profilePictureUrl,
           );
           if (mounted) {
             setState(() {
@@ -186,7 +324,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ),
             const SizedBox(width: 12),
             Text(
-              'SARV MANGAL',
+              'SERV MANGAL',
               style: GoogleFonts.lato(
                 fontWeight: FontWeight.bold,
                 fontSize: 22,
@@ -196,28 +334,61 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ),
           ],
         ),
-        GestureDetector(
-          onTap: () => setState(() {
-            _resetBuffers();
-            _isEditMode = true;
-          }),
-          child: Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              color: _C.softSaffron,
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(
-                color: _C.saffronGold.withValues(alpha: 0.5),
-                width: 1,
+        Row(
+          children: [
+            GestureDetector(
+              onTap: () => languageService.toggleLanguage(),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                decoration: BoxDecoration(
+                  color: _C.softSaffron,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                    color: _C.saffronGold.withValues(alpha: 0.5),
+                    width: 1,
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(Icons.translate, size: 16, color: _C.saffronGold),
+                    const SizedBox(width: 4),
+                    Text(
+                      languageService.isHindi ? 'ENG' : 'हिंदी',
+                      style: GoogleFonts.lato(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 12,
+                        color: _C.richAmber,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
-            child: const Icon(
-              Icons.settings_outlined,
-              color: _C.saffronGold,
-              size: 22,
+            const SizedBox(width: 8),
+            GestureDetector(
+              onTap: () => setState(() {
+                _resetBuffers();
+                _isEditMode = true;
+              }),
+              child: Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: _C.softSaffron,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                    color: _C.saffronGold.withValues(alpha: 0.5),
+                    width: 1,
+                  ),
+                ),
+                child: const Icon(
+                  Icons.settings_outlined,
+                  color: _C.saffronGold,
+                  size: 22,
+                ),
+              ),
             ),
-          ),
+          ],
         ),
       ],
     );
@@ -292,13 +463,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Widget _buildSacredDevoteeCoreCard(BuildContext context) {
     final name = UserData.name.isNotEmpty
         ? UserData.name
-        : (_savedName.isNotEmpty ? _savedName : 'Sacred Devotee');
+        : (_savedName.isNotEmpty ? _savedName : (languageService.isHindi ? 'पवित्र यजमान' : 'Sacred Devotee'));
     final phone = UserData.phone.isNotEmpty
         ? UserData.phone
-        : (_savedPhone.isNotEmpty ? _savedPhone : 'Not provided');
+        : (_savedPhone.isNotEmpty ? _savedPhone : (languageService.isHindi ? 'उपलब्ध नहीं' : 'Not provided'));
     final email = UserData.email.isNotEmpty
         ? UserData.email
-        : (_savedEmail.isNotEmpty ? _savedEmail : 'devotee@panditsetu.com');
+        : (_savedEmail.isNotEmpty ? _savedEmail : 'devotee@servmangal.com');
     final city = UserData.city.isNotEmpty ? UserData.city : 'Varanasi, UP';
 
     return Container(
@@ -324,31 +495,86 @@ class _ProfileScreenState extends State<ProfileScreen> {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-
-              Container(
-                width: 62,
-                height: 62,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: _C.softSaffron,
-                  border: Border.all(color: _C.saffronGold, width: 2),
-                  boxShadow: [
-                    BoxShadow(
-                      color: _C.saffronGold.withValues(alpha: 0.2),
-                      blurRadius: 8,
-                      offset: const Offset(0, 2),
+              GestureDetector(
+                onTap: _isUploadingPhoto ? null : _pickAndUploadPhoto,
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Container(
+                      width: 62,
+                      height: 62,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: _C.softSaffron,
+                        border: Border.all(color: _C.saffronGold, width: 2),
+                        boxShadow: [
+                          BoxShadow(
+                            color: _C.saffronGold.withValues(alpha: 0.2),
+                            blurRadius: 8,
+                            offset: const Offset(0, 2),
+                          ),
+                        ],
+                      ),
+                      child: ClipOval(
+                        child: _isUploadingPhoto
+                            ? const Center(
+                                child: SizedBox(
+                                  width: 22,
+                                  height: 22,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: _C.saffronGold,
+                                  ),
+                                ),
+                              )
+                            : (UserData.profilePictureUrl.isNotEmpty
+                                ? Image.network(
+                                    UserData.profilePictureUrl,
+                                    width: 62,
+                                    height: 62,
+                                    fit: BoxFit.cover,
+                                    errorBuilder: (context, error, stackTrace) =>
+                                        Center(
+                                      child: Text(
+                                        name.isNotEmpty ? name[0].toUpperCase() : 'Y',
+                                        style: GoogleFonts.lato(
+                                          fontSize: 26,
+                                          fontWeight: FontWeight.bold,
+                                          color: _C.saffronGold,
+                                        ),
+                                      ),
+                                    ),
+                                  )
+                                : Center(
+                                    child: Text(
+                                      name.isNotEmpty ? name[0].toUpperCase() : 'Y',
+                                      style: GoogleFonts.lato(
+                                        fontSize: 26,
+                                        fontWeight: FontWeight.bold,
+                                        color: _C.saffronGold,
+                                      ),
+                                    ),
+                                  )),
+                      ),
+                    ),
+                    Positioned(
+                      bottom: -2,
+                      right: -2,
+                      child: Container(
+                        padding: const EdgeInsets.all(4),
+                        decoration: BoxDecoration(
+                          color: _C.saffronGold,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: Colors.white, width: 1.5),
+                        ),
+                        child: const Icon(
+                          Icons.camera_alt,
+                          size: 12,
+                          color: Colors.white,
+                        ),
+                      ),
                     ),
                   ],
-                ),
-                child: Center(
-                  child: Text(
-                    name.isNotEmpty ? name[0].toUpperCase() : 'Y',
-                    style: GoogleFonts.lato(
-                      fontSize: 26,
-                      fontWeight: FontWeight.bold,
-                      color: _C.saffronGold,
-                    ),
-                  ),
                 ),
               ),
               const SizedBox(width: 14),
@@ -1072,7 +1298,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'My Bookings',
+                languageService.isHindi ? 'मेरी बुकिंग्स' : 'My Bookings',
                 style: GoogleFonts.lato(
                   fontWeight: FontWeight.bold,
                   fontSize: 18,
@@ -1080,9 +1306,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ),
               ),
               GestureDetector(
-                onTap: () => context.go('/book'),
+                onTap: () => context.push('/bookings'),
                 child: Text(
-                  'View History',
+                  languageService.isHindi ? 'इतिहास देखें' : 'View History',
                   style: GoogleFonts.lato(
                     fontWeight: FontWeight.bold,
                     fontSize: 13,
@@ -1093,211 +1319,337 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ],
           ),
           const SizedBox(height: 14),
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(18),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.08),
-                  blurRadius: 8,
-                  offset: const Offset(0, 2),
+          if (_isLoadingBookings)
+            const Center(
+              child: Padding(
+                padding: EdgeInsets.all(24.0),
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: _C.saffronGold,
                 ),
-              ],
-            ),
-            child: Column(
-              children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(14),
-                      child: Image.network(
-                        'https://images.unsplash.com/photo-1605152276897-4f618f831968?w=300',
-                        width: 95,
-                        height: 95,
-                        fit: BoxFit.cover,
-                        errorBuilder: (context, error, stackTrace) => Container(
-                          width: 95,
-                          height: 95,
-                          decoration: const BoxDecoration(
-                            color: Color(0xFFFFF3E0),
-                            borderRadius: BorderRadius.all(
-                              Radius.circular(14),
-                            ),
-                          ),
-                          child: const Icon(
-                            Icons.temple_hindu,
-                            color: Color(0xFFE8920A),
-                            size: 36,
-                          ),
-                        ),
+              ),
+            )
+          else if (_userBookings.isEmpty)
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(18),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.05),
+                    blurRadius: 6,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
+              ),
+              child: Column(
+                children: [
+                  Container(
+                    width: 50,
+                    height: 50,
+                    decoration: BoxDecoration(
+                      color: _C.softSaffron,
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: _C.saffronGold.withValues(alpha: 0.3),
                       ),
                     ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
+                    child: const Icon(
+                      Icons.calendar_month_outlined,
+                      color: _C.saffronGold,
+                      size: 26,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    languageService.isHindi
+                        ? 'अभी तक कोई बुकिंग नहीं है'
+                        : 'No bookings yet',
+                    style: GoogleFonts.lato(
+                      fontSize: 15,
+                      fontWeight: FontWeight.bold,
+                      color: _C.richAmber,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    languageService.isHindi
+                        ? 'वैदिक अनुष्ठानों का अन्वेषण करें और प्रमाणित पंडित बुक करें।'
+                        : 'Explore rituals and book certified Vedic pandits.',
+                    textAlign: TextAlign.center,
+                    style: GoogleFonts.lato(
+                      fontSize: 12,
+                      color: _C.mediumAmber,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  ElevatedButton(
+                    onPressed: () => context.push('/book'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: _C.saffronGold,
+                      foregroundColor: Colors.white,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 20,
+                        vertical: 10,
+                      ),
+                      elevation: 0,
+                    ),
+                    child: Text(
+                      languageService.isHindi ? 'पूजा बुक करें' : 'Book a Pooja',
+                      style: GoogleFonts.lato(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 13,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            )
+          else ...[
+            Builder(
+              builder: (ctx) {
+                final b = _userBookings.first;
+                final poojaName = b['pooja']?['name'] ??
+                    b['poojaTitle'] ??
+                    b['serviceName'] ??
+                    (languageService.isHindi ? 'वैदिक पूजा' : 'Vedic Pooja');
+                final panditName = b['pandit']?['name'] ??
+                    (b['panditName'] != null &&
+                            b['panditName'].toString().isNotEmpty
+                        ? b['panditName']
+                        : (languageService.isHindi
+                            ? 'प्रमाणित वैदिक पंडित जल्द नियुक्त होंगे'
+                            : 'Certified Vedic Pandit will be assigned soon'));
+                final dateStr = (b['scheduledDate'] ??
+                        b['bookingDate'] ??
+                        b['date'] ??
+                        '')
+                    .toString();
+                final timeStr = (b['scheduledTime'] ??
+                        b['timeSlot'] ??
+                        b['slot'] ??
+                        '')
+                    .toString();
+                final status = (b['status'] ?? 'UPCOMING').toString().toUpperCase();
+                final mode = (b['bookingMode']?.toString().toUpperCase() == 'ONLINE')
+                    ? (languageService.isHindi ? 'ऑनलाइन ई-पूजा' : 'Online E-Pooja')
+                    : (languageService.isHindi ? 'घर पर पूजा' : 'Home Visit');
+
+                return Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(18),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.08),
+                        blurRadius: 8,
+                        offset: const Offset(0, 2),
+                      ),
+                    ],
+                  ),
+                  child: Column(
+                    children: [
+                      Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 8,
-                                  vertical: 3,
-                                ),
-                                decoration: BoxDecoration(
-                                  color:
-                                      _C.saffronGold.withValues(alpha: 0.15),
-                                  borderRadius: BorderRadius.circular(6),
-                                  border: Border.all(
-                                    color: _C.saffronGold.withValues(
-                                      alpha: 0.5,
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(14),
+                            child: Container(
+                              width: 80,
+                              height: 80,
+                              decoration: const BoxDecoration(
+                                color: Color(0xFFFFF3E0),
+                              ),
+                              child: const Icon(
+                                Icons.temple_hindu,
+                                color: Color(0xFFE8920A),
+                                size: 36,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 8,
+                                        vertical: 3,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: _C.saffronGold
+                                            .withValues(alpha: 0.15),
+                                        borderRadius: BorderRadius.circular(6),
+                                        border: Border.all(
+                                          color: _C.saffronGold
+                                              .withValues(alpha: 0.5),
+                                          width: 0.8,
+                                        ),
+                                      ),
+                                      child: Text(
+                                        status,
+                                        style: GoogleFonts.lato(
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 9,
+                                          letterSpacing: 0.5,
+                                          color: _C.saffronGold,
+                                        ),
+                                      ),
                                     ),
-                                    width: 0.8,
-                                  ),
+                                    Text(
+                                      dateStr.isNotEmpty
+                                          ? dateStr.split('T').first
+                                          : (languageService.isHindi
+                                              ? 'आगामी'
+                                              : 'Upcoming'),
+                                      style: GoogleFonts.lato(
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 12,
+                                        color: _C.richAmber,
+                                      ),
+                                    ),
+                                  ],
                                 ),
-                                child: Text(
-                                  'UPCOMING',
+                                const SizedBox(height: 6),
+                                Text(
+                                  poojaName,
                                   style: GoogleFonts.lato(
                                     fontWeight: FontWeight.bold,
-                                    fontSize: 9,
-                                    letterSpacing: 0.5,
-                                    color: _C.saffronGold,
-                                  ),
-                                ),
-                              ),
-                              Text(
-                                'Mar 20',
-                                style: GoogleFonts.lato(
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 13,
-                                  color: _C.richAmber,
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            'Satyanarayan Pooja',
-                            style: GoogleFonts.lato(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 16,
-                              color: _C.richAmber,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            'Pandit Vishwanath Shastri',
-                            style: GoogleFonts.lato(
-                              fontSize: 12,
-                              color: _C.mediumAmber,
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          Row(
-                            children: [
-                              const Icon(
-                                Icons.schedule,
-                                color: _C.saffronGold,
-                                size: 14,
-                              ),
-                              const SizedBox(width: 6),
-                              Expanded(
-                                child: Text(
-                                  '08:30 AM  –  Home Visit',
-                                  style: GoogleFonts.lato(
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 12,
+                                    fontSize: 15,
                                     color: _C.richAmber,
                                   ),
+                                  maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                 ),
-                              ),
-                            ],
+                                const SizedBox(height: 2),
+                                Text(
+                                  panditName,
+                                  style: GoogleFonts.lato(
+                                    fontSize: 12,
+                                    color: _C.mediumAmber,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                                const SizedBox(height: 6),
+                                Row(
+                                  children: [
+                                    const Icon(
+                                      Icons.schedule,
+                                      color: _C.saffronGold,
+                                      size: 13,
+                                    ),
+                                    const SizedBox(width: 5),
+                                    Expanded(
+                                      child: Text(
+                                        timeStr.isNotEmpty
+                                            ? '$timeStr  –  $mode'
+                                            : mode,
+                                        style: GoogleFonts.lato(
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 11.5,
+                                          color: _C.richAmber,
+                                        ),
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
                           ),
                         ],
                       ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 14),
-                Row(
-                  children: [
-                    Expanded(
-                      child: ElevatedButton(
-                        onPressed: () => context.go('/book'),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFFEEEEEE),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          minimumSize: const Size(0, 40),
-                          elevation: 0,
-                        ),
-                        child: Text(
-                          'View Details',
-                          style: GoogleFonts.lato(
-                            fontSize: 13,
-                            fontWeight: FontWeight.bold,
-                            color: const Color(0xFF3D2200),
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Container(
-                        height: 40,
-                        decoration: BoxDecoration(
-                          gradient: const LinearGradient(
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                            colors: [Color(0xFFF18C16), Color(0xFFE5A93B)],
-                          ),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: ElevatedButton(
-                          onPressed: () => context.go('/book'),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.transparent,
-                            shadowColor: Colors.transparent,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            minimumSize: const Size(0, 40),
-                          ),
-                          child: Text(
-                            'Reschedule',
-                            style: GoogleFonts.lato(
-                              fontSize: 13,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.white,
+                      const SizedBox(height: 14),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: ElevatedButton(
+                              onPressed: () => context.push('/bookings'),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: const Color(0xFFEEEEEE),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                minimumSize: const Size(0, 40),
+                                elevation: 0,
+                              ),
+                              child: Text(
+                                languageService.isHindi
+                                    ? 'विवरण देखें'
+                                    : 'View Details',
+                                style: GoogleFonts.lato(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.bold,
+                                  color: const Color(0xFF3D2200),
+                                ),
+                              ),
                             ),
                           ),
-                        ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Container(
+                              height: 40,
+                              decoration: BoxDecoration(
+                                gradient: const LinearGradient(
+                                  begin: Alignment.topCenter,
+                                  end: Alignment.bottomCenter,
+                                  colors: [
+                                    Color(0xFFF18C16),
+                                    Color(0xFFE5A93B),
+                                  ],
+                                ),
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: ElevatedButton(
+                                onPressed: () => context.push('/bookings'),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: Colors.transparent,
+                                  shadowColor: Colors.transparent,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  minimumSize: const Size(0, 40),
+                                ),
+                                child: Text(
+                                  languageService.isHindi
+                                      ? 'रीशेड्यूल'
+                                      : 'Reschedule',
+                                  style: GoogleFonts.lato(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.bold,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
-                    ),
-                  ],
-                ),
-              ],
+                    ],
+                  ),
+                );
+              },
             ),
-          ),
+          ],
         ],
       ),
     );
   }
 
   Widget _buildFavoriteExperts() {
-    final experts = [
-      {'rating': '4.9', 'color': const Color(0xFF2C3E50)},
-      {'rating': '5.0', 'color': const Color(0xFFF57F17)},
-      {'rating': '4.8', 'color': const Color(0xFF3E2723)},
-    ];
-
     return Container(
       decoration: BoxDecoration(
         color: _C.warmCream,
@@ -1316,7 +1668,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Favorite Experts',
+            languageService.isHindi ? 'पसंदीदा पंडित' : 'Favorite Experts',
             style: GoogleFonts.lato(
               fontWeight: FontWeight.bold,
               fontSize: 18,
@@ -1324,81 +1676,207 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ),
           ),
           const SizedBox(height: 16),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              ...experts.map(
-                (e) => Column(
-                  children: [
-                    Container(
-                      width: 64,
-                      height: 64,
-                      decoration: BoxDecoration(
-                        color: e['color'] as Color,
-                        shape: BoxShape.circle,
-                        border: Border.all(color: _C.saffronGold, width: 1.5),
-                      ),
-                      child: const Icon(
-                        Icons.person,
-                        color: Colors.white,
-                        size: 32,
+          if (_isLoadingFavorites)
+            const Center(
+              child: Padding(
+                padding: EdgeInsets.all(16.0),
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: _C.saffronGold,
+                ),
+              ),
+            )
+          else if (_userFavorites.isEmpty)
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: _C.accentLine, width: 0.6),
+              ),
+              child: Column(
+                children: [
+                  const Icon(
+                    Icons.favorite_border,
+                    size: 32,
+                    color: _C.saffronGold,
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    languageService.isHindi
+                        ? 'अभी तक कोई पसंदीदा पंडित नहीं जोड़ा गया'
+                        : 'No favorite experts added yet',
+                    style: GoogleFonts.lato(
+                      fontSize: 14,
+                      fontWeight: FontWeight.bold,
+                      color: _C.richAmber,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    languageService.isHindi
+                        ? 'अपने विश्वसनीय वैदिक आचार्यों को पसंदीदा सूची में जोड़ें।'
+                        : 'Add your trusted Vedic scholars and Acharyas.',
+                    textAlign: TextAlign.center,
+                    style: GoogleFonts.lato(
+                      fontSize: 12,
+                      color: _C.mediumAmber,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  TextButton.icon(
+                    onPressed: () => context.push('/book'),
+                    icon: const Icon(Icons.add, size: 16, color: _C.saffronGold),
+                    label: Text(
+                      languageService.isHindi ? 'पंडित खोजें' : 'Browse Pandits',
+                      style: GoogleFonts.lato(
+                        fontWeight: FontWeight.bold,
+                        color: _C.saffronGold,
                       ),
                     ),
-                    const SizedBox(height: 6),
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
+                  ),
+                ],
+              ),
+            )
+          else
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  ..._userFavorites.map((fav) {
+                    final pId = (fav['panditId'] ?? fav['id'])?.toString() ?? '';
+                    final pName = fav['pandit']?['name'] ?? fav['name'] ?? 'Vedic Acharya';
+                    final pRating = fav['pandit']?['rating'] ?? fav['rating'] ?? '4.9';
+                    final pPhoto = fav['pandit']?['profilePictureUrl'] ?? fav['photoUrl'];
+
+                    return Container(
+                      margin: const EdgeInsets.only(right: 14),
+                      child: Column(
+                        children: [
+                          Stack(
+                            clipBehavior: Clip.none,
+                            children: [
+                              Container(
+                                width: 64,
+                                height: 64,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  border: Border.all(color: _C.saffronGold, width: 1.5),
+                                  color: _C.softSaffron,
+                                ),
+                                child: ClipOval(
+                                  child: pPhoto != null && pPhoto.toString().isNotEmpty
+                                      ? Image.network(
+                                          pPhoto.toString(),
+                                          fit: BoxFit.cover,
+                                          errorBuilder: (c, e, s) => const Icon(
+                                            Icons.person,
+                                            color: _C.saffronGold,
+                                            size: 32,
+                                          ),
+                                        )
+                                      : const Icon(
+                                          Icons.person,
+                                          color: _C.saffronGold,
+                                          size: 32,
+                                        ),
+                                ),
+                              ),
+                              Positioned(
+                                top: -2,
+                                right: -2,
+                                child: GestureDetector(
+                                  onTap: () => _removeFavoritePandit(pId),
+                                  child: Container(
+                                    padding: const EdgeInsets.all(2),
+                                    decoration: const BoxDecoration(
+                                      color: Color(0xFFD32F2F),
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: const Icon(
+                                      Icons.close,
+                                      size: 12,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 6),
+                          SizedBox(
+                            width: 72,
+                            child: Text(
+                              pName,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              textAlign: TextAlign.center,
+                              style: GoogleFonts.lato(
+                                fontSize: 11,
+                                fontWeight: FontWeight.bold,
+                                color: _C.richAmber,
+                              ),
+                            ),
+                          ),
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.star,
+                                color: _C.saffronGold,
+                                size: 11,
+                              ),
+                              const SizedBox(width: 2),
+                              Text(
+                                '$pRating ★',
+                                style: GoogleFonts.lato(
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.bold,
+                                  color: _C.mediumAmber,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    );
+                  }),
+                  GestureDetector(
+                    onTap: () => context.push('/book'),
+                    child: Column(
                       children: [
-                        const Icon(
-                          Icons.star,
-                          color: _C.saffronGold,
-                          size: 11,
+                        Container(
+                          width: 64,
+                          height: 64,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: _C.saffronGold.withValues(alpha: 0.7),
+                              width: 1.5,
+                            ),
+                            color: Colors.white,
+                          ),
+                          child: const Icon(
+                            Icons.add,
+                            color: _C.saffronGold,
+                            size: 26,
+                          ),
                         ),
-                        const SizedBox(width: 2),
+                        const SizedBox(height: 6),
                         Text(
-                          '${e['rating']} ★',
+                          languageService.isHindi ? 'जोड़ें' : 'Add',
                           style: GoogleFonts.lato(
                             fontSize: 11,
-                            fontWeight: FontWeight.bold,
                             color: _C.mediumAmber,
                           ),
                         ),
                       ],
                     ),
-                  ],
-                ),
-              ),
-              Column(
-                children: [
-                  Container(
-                    width: 64,
-                    height: 64,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: _C.saffronGold.withValues(alpha: 0.7),
-                        width: 1.5,
-                        strokeAlign: BorderSide.strokeAlignInside,
-                      ),
-                      color: Colors.white,
-                    ),
-                    child: const Icon(
-                      Icons.add,
-                      color: _C.saffronGold,
-                      size: 26,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    'Add',
-                    style: GoogleFonts.lato(
-                      fontSize: 11,
-                      color: _C.mediumAmber,
-                    ),
                   ),
                 ],
               ),
-            ],
-          ),
+            ),
         ],
       ),
     );
@@ -1408,36 +1886,57 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final items = [
       {
         'icon': Icons.history,
-        'label': 'My Bookings History',
-        'sub': 'View upcoming & past pooja bookings',
+        'label': languageService.isHindi ? 'बुकिंग इतिहास' : 'My Bookings History',
+        'sub': languageService.isHindi ? 'आगामी और पिछले अनुष्ठान देखें' : 'View upcoming & past pooja bookings',
         'onTap': () => context.push('/bookings'),
         'isDestructive': false,
       },
       {
+        'icon': Icons.account_balance_wallet_outlined,
+        'label': languageService.isHindi ? 'भुगतान और लेनदेन' : 'Payments & Transactions',
+        'sub': languageService.isHindi ? 'लेनदेन इतिहास और रसीदें' : 'Payment history & transaction records',
+        'onTap': () => context.push('/payments'),
+        'isDestructive': false,
+      },
+      {
+        'icon': Icons.notifications_outlined,
+        'label': languageService.isHindi ? 'सूचनाएं' : 'Notifications',
+        'sub': languageService.isHindi ? 'अलर्ट और संदेश देखें' : 'View alerts & puja updates',
+        'onTap': () => context.push('/notifications'),
+        'isDestructive': false,
+      },
+      {
         'icon': Icons.badge_outlined,
-        'label': 'My Devotee Profile Details',
-        'sub': 'View full devotee record specs',
-        'onTap': () => context.go('/profile/detail'),
+        'label': languageService.isHindi ? 'यजमान प्रोफ़ाइल विवरण' : 'My Devotee Profile Details',
+        'sub': languageService.isHindi ? 'संपूर्ण प्रोफ़ाइल देखें' : 'View full devotee record specs',
+        'onTap': () => context.push('/profile/detail'),
+        'isDestructive': false,
+      },
+      {
+        'icon': Icons.language,
+        'label': languageService.isHindi ? 'भाषा (Language)' : 'Language (भाषा)',
+        'sub': languageService.isHindi ? 'वर्तमान: हिंदी (English में बदलें)' : 'Current: English (Switch to हिंदी)',
+        'onTap': () => languageService.toggleLanguage(),
         'isDestructive': false,
       },
       {
         'icon': Icons.headset_mic_outlined,
-        'label': 'Help & Support',
-        'sub': 'Contact support team & FAQs',
+        'label': languageService.isHindi ? 'सहायता और संपर्क' : 'Help & Support',
+        'sub': languageService.isHindi ? 'सपोर्ट टीम से संपर्क करें' : 'Contact support team & FAQs',
         'onTap': () => context.push('/support'),
         'isDestructive': false,
       },
       {
         'icon': Icons.privacy_tip_outlined,
-        'label': 'Privacy & Terms',
-        'sub': 'App usage policy & privacy standards',
+        'label': languageService.isHindi ? 'गोपनीयता एवं शर्तें' : 'Privacy & Terms',
+        'sub': languageService.isHindi ? 'ऐप उपयोग नीति' : 'App usage policy & privacy standards',
         'onTap': () {},
         'isDestructive': false,
       },
       {
         'icon': Icons.logout,
-        'label': 'Logout',
-        'sub': 'Clear session & sign out of app',
+        'label': languageService.isHindi ? 'लॉगआउट' : 'Logout',
+        'sub': languageService.isHindi ? 'सत्र समाप्त करें' : 'Clear session & sign out of app',
         'onTap': () => _handleLogout(context),
         'isDestructive': true,
       },
@@ -1582,7 +2081,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
         ),
         content: Text(
-          'Are you sure you want to log out of your SARV MANGAL devotee account?',
+          'Are you sure you want to log out of your SERV MANGAL devotee account?',
           style: GoogleFonts.lato(color: _C.mediumAmber),
         ),
         actions: [

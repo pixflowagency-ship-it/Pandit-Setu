@@ -15,7 +15,7 @@ void main() {
     appConfigService.resetToDefaults();
   });
 
-  group('SARV MANGAL App UI Config & CMS Models', () {
+  group('SERV MANGAL App UI Config & CMS Models', () {
     test('1. AppUiConfig default constructor provides complete fallback layout', () {
       const config = AppUiConfig();
       expect(config.schemaVersion, 1);
@@ -60,7 +60,7 @@ void main() {
     });
   });
 
-  group('SARV MANGAL AppConfigService Remote Operations & Caching', () {
+  group('SERV MANGAL AppConfigService Remote Operations & Caching', () {
     test('4. enabledSections filters disabled items and sorts ascending by order', () {
       final customJson = {
         'schemaVersion': 1,
@@ -173,6 +173,160 @@ void main() {
       expect(success, false);
       // App config maintains safe defaults without throwing
       expect(appConfigService.config.sections.isNotEmpty, true);
+    });
+
+    test('7. fetchRemoteConfig tracks version number, id, and published timestamp', () async {
+      final mockPayload = {
+        'success': true,
+        'data': {
+          'id': 'version-42-id',
+          'version': 42,
+          'publishedAt': '2026-10-26T15:30:00.000Z',
+          'config': {
+            'schemaVersion': 1,
+            'theme': {
+              'primaryColor': '#E65100',
+              'accentColor': '#D97706',
+              'backgroundColor': '#FFF8EE',
+              'surfaceColor': '#FFFFFF',
+            },
+            'sections': [
+              {'id': 'hero_slideshow', 'enabled': true, 'order': 1, 'title': 'Custom Banners', 'titleHi': 'बैनर'},
+            ],
+            'heroSlides': [
+              {
+                'id': 'slide-v42',
+                'title': 'Navratri Grand Pooja',
+                'titleHi': 'नवरात्रि महापूजा',
+                'imageUrl': 'https://images.unsplash.com/photo-1608306448197-e83633f1261c?w=900',
+                'actionType': 'POOJA',
+                'actionTarget': 'pooja-42',
+              }
+            ],
+            'serviceGrid': [
+              {
+                'id': 'pooja',
+                'title': 'Vedic Rituals',
+                'titleHi': 'वैदिक अनुष्ठान',
+                'icon': 'temple_hindu',
+                'target': '/pooja-flow',
+                'enabled': true,
+                'order': 1,
+              }
+            ],
+            'lifeProblemsBanner': {
+              'enabled': true,
+              'title': 'Need Guidance?',
+              'titleHi': 'मार्गदर्शन चाहिए?',
+              'buttonText': 'Talk Now',
+              'buttonTextHi': 'बात करें',
+              'target': '/consultation-flow',
+            },
+          },
+        },
+      };
+
+      final client = MockClient((request) async {
+        return http.Response(jsonEncode(mockPayload), 200, headers: {'content-type': 'application/json'});
+      });
+
+      final success = await appConfigService.fetchRemoteConfig(client: client);
+      expect(success, true);
+      expect(appConfigService.version, 42);
+      expect(appConfigService.id, 'version-42-id');
+      expect(appConfigService.publishedAt, isNotNull);
+      expect(appConfigService.publishedAt!.year, 2026);
+    });
+
+    test('8. A failed refresh preserves the last valid configuration', () async {
+      // First, set a valid configuration (v42)
+      final validPayload = {
+        'success': true,
+        'data': {
+          'id': 'v42',
+          'version': 42,
+          'config': {
+            'schemaVersion': 1,
+            'sections': [
+              {'id': 'hero_slideshow', 'enabled': true, 'order': 1, 'title': 'Preserved Banners', 'titleHi': 'सुरक्षित बैनर'},
+            ],
+            'heroSlides': [
+              {
+                'id': 'slide-1',
+                'title': 'Preserved Slide Title',
+                'titleHi': 'सुरक्षित स्लाइड',
+                'imageUrl': 'https://example.com/img.jpg',
+                'actionTarget': 'target-1',
+              }
+            ],
+          },
+        },
+      };
+
+      final clientSuccess = MockClient((request) async {
+        return http.Response(jsonEncode(validPayload), 200, headers: {'content-type': 'application/json'});
+      });
+
+      await appConfigService.fetchRemoteConfig(client: clientSuccess);
+      expect(appConfigService.config.sections.first.title, 'Preserved Banners');
+
+      // Now attempt a refresh that fails with 500 internal server error
+      final clientFailed = MockClient((request) async {
+        return http.Response(jsonEncode({'success': false, 'error': {'message': 'DB Error'}}), 500);
+      });
+
+      final refreshSuccess = await appConfigService.fetchRemoteConfig(client: clientFailed);
+      expect(refreshSuccess, false);
+
+      // Verify last valid configuration is fully preserved
+      expect(appConfigService.config.sections.first.title, 'Preserved Banners');
+      expect(appConfigService.config.heroSlides.first.title, 'Preserved Slide Title');
+    });
+
+    test('9. Unsupported future schema versions fail safely without corrupting client layout', () async {
+      final futureSchemaPayload = {
+        'success': true,
+        'data': {
+          'id': 'future-v99',
+          'version': 99,
+          'config': {
+            'schemaVersion': 999, // Incompatible future schema
+            'theme': {'primaryColor': '#000000'},
+          },
+        },
+      };
+
+      final clientFuture = MockClient((request) async {
+        return http.Response(jsonEncode(futureSchemaPayload), 200, headers: {'content-type': 'application/json'});
+      });
+
+      final success = await appConfigService.fetchRemoteConfig(client: clientFuture);
+      expect(success, false);
+      // Ensures current safe layout is maintained
+      expect(appConfigService.config.schemaVersion, 1);
+    });
+
+    test('10. SharedPreferences caching saves and restores wrapped payload with metadata', () async {
+      final sample = {
+        'id': 'stored-uuid',
+        'version': 7,
+        'publishedAt': '2026-10-26T10:00:00.000Z',
+        'config': {
+          'schemaVersion': 1,
+          'sections': [
+            {'id': 'panchang', 'enabled': true, 'order': 1, 'title': 'Cached Panchang', 'titleHi': 'कैश्ड पंचांग'},
+          ],
+        },
+      };
+
+      SharedPreferences.setMockInitialValues({
+        'sarv_cached_app_ui_config': jsonEncode(sample),
+      });
+
+      await appConfigService.loadFromCache();
+      expect(appConfigService.version, 7);
+      expect(appConfigService.id, 'stored-uuid');
+      expect(appConfigService.config.sections.first.title, 'Cached Panchang');
     });
   });
 }

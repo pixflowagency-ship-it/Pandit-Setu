@@ -28,7 +28,7 @@ export const DEFAULT_APP_CONFIG: AppUiConfigPayload = {
     { id: "rarest_items", enabled: true, order: 7, title: "Sacred Rarest Samagri", titleHi: "दुर्लभ पूजन सामग्री" },
     { id: "trending_rituals", enabled: true, order: 8, title: "Trending Rituals", titleHi: "लोकप्रिय अनुष्ठान" },
     { id: "blog", enabled: true, order: 9, title: "Vedic Wisdom & Insights", titleHi: "वैदिक ज्ञान" },
-    { id: "trust_badges", enabled: true, order: 10, title: "Why SARV MANGAL", titleHi: "सर्व मंगल क्यों" },
+    { id: "trust_badges", enabled: true, order: 10, title: "Why SERV MANGAL", titleHi: "सर्व मंगल क्यों" },
   ],
   heroSlides: [
     {
@@ -326,6 +326,18 @@ export async function publishAppConfig(
   // Invalidate cache
   await invalidateCache();
 
+  // Broadcast realtime event to all connected Flutter apps
+  try {
+    const { broadcastAppConfigPublished } = await import("./realtime.service.js");
+    broadcastAppConfigPublished({
+      version: nextVersion,
+      publishedAt,
+      changeSummary,
+    });
+  } catch (err: any) {
+    logger.warn({ err: err.message }, "Real-time socket broadcast skipped for app UI config publish");
+  }
+
   logger.info(
     { version: nextVersion, adminId, changeSummary },
     "App UI configuration published successfully"
@@ -421,6 +433,18 @@ export async function rollbackAppConfig(
   });
 
   await invalidateCache();
+
+  // Broadcast realtime event to all connected Flutter apps
+  try {
+    const { broadcastAppConfigPublished } = await import("./realtime.service.js");
+    broadcastAppConfigPublished({
+      version: nextVersion,
+      publishedAt,
+      changeSummary: summary,
+    });
+  } catch (err: any) {
+    logger.warn({ err: err.message }, "Real-time socket broadcast skipped for app UI config rollback");
+  }
 
   logger.info(
     { newVersion: nextVersion, rolledBackFrom: target.version, adminId },

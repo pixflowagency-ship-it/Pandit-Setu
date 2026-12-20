@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_spacing.dart';
 
-/// Standardized elevated card with warm border for SARV MANGAL
+/// Standardized elevated card with warm border for SERV MANGAL
 class SarvCard extends StatelessWidget {
   final Widget child;
   final VoidCallback? onTap;

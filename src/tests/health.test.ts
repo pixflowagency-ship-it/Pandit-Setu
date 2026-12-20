@@ -11,6 +11,10 @@ vi.mock("../config/db.js", () => {
     },
     query: vi.fn().mockResolvedValue({ rows: [{ "?column?": 1 }] }),
     testDbConnection: vi.fn().mockResolvedValue(undefined),
+    pool: {
+      query: vi.fn().mockResolvedValue({ rows: [{ "?column?": 1 }] }),
+      end: vi.fn().mockResolvedValue(undefined),
+    },
   };
 });
 

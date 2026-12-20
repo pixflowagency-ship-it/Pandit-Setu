@@ -18,8 +18,8 @@ void main() {
       });
     });
 
-    test('Brand identity remains strictly SARV MANGAL', () {
-      expect(AppBranding.appDisplayName, 'SARV MANGAL');
+    test('Brand identity remains strictly SERV MANGAL', () {
+      expect(AppBranding.appDisplayName, 'SERV MANGAL');
     });
 
     test('Parses genuine incoming dispatch event payload accurately', () {

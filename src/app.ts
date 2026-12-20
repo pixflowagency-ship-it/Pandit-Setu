@@ -6,6 +6,7 @@ import apiRouter from "./routes/index.js";
 import { errorHandler } from "./middleware/error-handler.js";
 import { webhookHandler } from "./controllers/payments.controller.js";
 import { performReadinessCheck } from "./services/health.service.js";
+import { getAllowedOrigins } from "./config/env.js";
 
 const app = express();
 
@@ -24,10 +25,17 @@ app.use((req, res, next) => {
 app.post("/api/v1/payments/webhook", express.raw({ type: "application/json" }), webhookHandler);
 
 app.use(express.json({ limit: "10mb" }));
-const corsOrigin = process.env.CORS_ORIGIN || "*";
+const allowedOrigins = getAllowedOrigins();
 app.use(
   cors({
-    origin: corsOrigin === "*" ? true : corsOrigin.split(",").map((o) => o.trim()),
+    origin: (origin, callback) => {
+      // Allow mobile apps, curl, server-to-server with no origin
+      if (!origin) return callback(null, true);
+      if (allowedOrigins.includes(origin)) {
+        return callback(null, true);
+      }
+      return callback(new Error(`Origin ${origin} is not allowed by CORS`));
+    },
     credentials: true,
   })
 );
@@ -35,8 +43,8 @@ app.use(
 app.get("/", (_req, res) => {
   res.status(200).json({
     success: true,
-    message: "Welcome to SARV MANGAL API Server 🙏",
-    brand: "SARV MANGAL",
+    message: "Welcome to SERV MANGAL API Server 🙏",
+    brand: "SERV MANGAL",
     version: "1.0.0",
     documentation: "/api/v1",
   });

@@ -49,7 +49,7 @@ void main() {
         ),
       );
 
-      // Verify SARV MANGAL brand display
+      // Verify SERV MANGAL brand display
       expect(find.text(AppBranding.appDisplayName), findsOneWidget);
       expect(find.byType(IncomingPoojaRequestModal), findsOneWidget);
     });

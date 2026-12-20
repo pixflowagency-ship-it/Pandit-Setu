@@ -30,9 +30,9 @@ void main() {
     });
   });
 
-  group('SARV MANGAL Phase P2-B Task 5: Booking Lifecycle & State Machine Tests', () {
-    test('1. Official brand identity strictly remains SARV MANGAL', () {
-      expect(AppBranding.appDisplayName, equals('SARV MANGAL'));
+  group('SERV MANGAL Phase P2-B Task 5: Booking Lifecycle & State Machine Tests', () {
+    test('1. Official brand identity strictly remains SERV MANGAL', () {
+      expect(AppBranding.appDisplayName, equals('SERV MANGAL'));
     });
 
     test('2. Status-to-Step mapping reflects truthful lifecycle milestones', () {

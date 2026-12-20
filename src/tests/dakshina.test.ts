@@ -104,7 +104,7 @@ vi.mock("../services/notification.service.js", () => ({
  *  Test Suites
  * ------------------------------------------------------------------ */
 
-describe("SARV MANGAL Phase P2-B Task 6: Dakshina Collection & Booking Closure", () => {
+describe("SERV MANGAL Phase P2-B Task 6: Dakshina Collection & Booking Closure", () => {
   const validBookingId = "77777777-7777-7777-7777-777777777777";
   const mockPoojaBooking = {
     id: validBookingId,

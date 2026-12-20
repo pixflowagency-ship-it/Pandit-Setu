@@ -1,5 +1,5 @@
 # ==============================================================================
-# SARV MANGAL - Independent Admin Portal Development Runner
+# SERV MANGAL - Independent Admin Portal Development Runner
 # ==============================================================================
 param(
     [int]$Port = 5000,
@@ -14,7 +14,7 @@ $AdminDir = Join-Path $RepoRoot "admin-portal"
 # Load shared automation functions
 . (Join-Path $ScriptDir "common.ps1")
 
-Write-Header "SARV MANGAL - Admin Portal Development Startup"
+Write-Header "SERV MANGAL - Admin Portal Development Startup"
 
 $backendProcess = $null
 $startedBackend = $false
@@ -24,7 +24,7 @@ try {
     # 1. Check Backend Availability
     # --------------------------------------------------------------------------
     if (Test-BackendLive -Port $Port) {
-        Write-Success "Connected to active SARV MANGAL Backend at http://localhost:$Port"
+        Write-Success "Connected to active SERV MANGAL Backend at http://localhost:$Port"
     } else {
         if ($StartBackend) {
             Write-Info "Backend not detected on port $Port. Auto-launching backend in background..."

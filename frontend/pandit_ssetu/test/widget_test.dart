@@ -1,4 +1,4 @@
-// This is a basic Flutter widget test for Pandit Setu.
+// This is a basic Flutter widget test for SERV MANGAL.
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pandit_ssetu/main.dart';
@@ -8,8 +8,8 @@ void main() {
     // Build our app and trigger a frame.
     await tester.pumpWidget(const PanditSetuApp());
 
-    // Verify that the title 'SARV MANGAL' and subtitle are displayed.
-    expect(find.text('SARV MANGAL'), findsOneWidget);
+    // Verify that the title 'SERV MANGAL' and subtitle are displayed.
+    expect(find.text('SERV MANGAL'), findsOneWidget);
     expect(find.text('Sacred Vedic Rituals & Astrological Guidance'), findsOneWidget);
 
     // Pump to trigger animation and let the 2-second timer fire.

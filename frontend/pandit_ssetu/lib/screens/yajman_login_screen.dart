@@ -42,9 +42,11 @@ class _YajmanLoginScreenState extends State<YajmanLoginScreen> {
     setState(() => _isLoading = true);
 
     try {
-      final res = await ApiService.sendOtp(phone);
+      final res = await ApiService.sendOtp(phone, role: 'YAJMAN');
       final mockOtp = res['data']?['mockOtp'];
+      final challengeId = (res['data']?['challengeId'] ?? res['challengeId'])?.toString() ?? '';
 
+      UserData.activeChallengeId = challengeId;
       UserData.save(
         name: UserData.name,
         phone: phone,

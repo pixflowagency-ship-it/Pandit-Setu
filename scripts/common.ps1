@@ -1,5 +1,5 @@
 # ==============================================================================
-# SARV MANGAL - Shared PowerShell Development Automation Helpers
+# SERV MANGAL - Shared PowerShell Development Automation Helpers
 # ==============================================================================
 
 function Write-Header {

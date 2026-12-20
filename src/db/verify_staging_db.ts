@@ -5,7 +5,7 @@ import pool from "../config/db.js";
 
 async function verifyDatabase() {
   console.log("==================================================");
-  console.log("SARV MANGAL — Live Database Verification");
+  console.log("SERV MANGAL — Live Database Verification");
   console.log("==================================================");
 
   try {

@@ -1,6 +1,6 @@
-# SARV MANGAL — Master Project Documentation
+# SERV MANGAL — Master Project Documentation
 
-**Official Brand Name:** SARV MANGAL  
+**Official Brand Name:** SERV MANGAL  
 **Repository:** https://github.com/pixflowagency-ship-it/Pandit-Setu  
 **Backend Workspace:** `C:\Users\krmta\OneDrive\Desktop\pndtbcknd`  
 **Flutter Workspace:** `frontend/pandit_ssetu`  
@@ -121,7 +121,7 @@
     - **P1 Android Toolchain & Beta Hardware Audit:** Executed `flutter doctor` and `flutter devices`, confirming that Flutter 3.44.7 is operational on Windows 11, while Android SDK and physical Android handsets are absent (`BLOCKED BY TOOLCHAIN & HARDWARE`).
     - **P2 Clean Release Package:** Generated and verified `C:\Users\krmta\OneDrive\Desktop\sarvmangal-release-p10.zip` (11.48 MB, 471 files, 0 secrets, 0 clutter).er).
 14. **Phase P11/P12: Mantra Video Upload Verification (Video-Call Elimination & Single Verification Method):**
-    - **Complete Video-Call Workflow Removal:** Entirely eliminated video call appointment scheduling, date/time pickers (`_selectedDate`, `_selectedTime`), reschedule dialogs, and dual-option selector cards from the Flutter Pandit Onboarding flow. Step 3 is now solely `Mantra Video Verification` with description: *"Choose a mantra from the approved list, record yourself reciting it clearly, and submit your video for verification by the SARV MANGAL Admin Team."*
+    - **Complete Video-Call Workflow Removal:** Entirely eliminated video call appointment scheduling, date/time pickers (`_selectedDate`, `_selectedTime`), reschedule dialogs, and dual-option selector cards from the Flutter Pandit Onboarding flow. Step 3 is now solely `Mantra Video Verification` with description: *"Choose a mantra from the approved list, record yourself reciting it clearly, and submit your video for verification by the SERV MANGAL Admin Team."*
     - **Preserved Devotee Video Consultations:** Unrelated devotee puja and astrology video consultations (`consultation_flow_modal.dart`, `consultations.routes.ts`) remain 100% untouched and functional.
     - **Dynamic Approved Mantras Catalog & Admin Desk:** Created PostgreSQL `approved_mantras` table via migration `0016_create_approved_mantras.sql` on live Neon DB. Seeded 5 initial Sanskrit mantras (Gayatri, Mahamrityunjaya, Shanti, Ganesh Invocation, Guru Vandana) with Devanagari script, Roman transliteration, and pronunciation guidance. Exposed public `GET /api/v1/pandits/mantras` and full admin CRUD suite (`GET`, `POST`, `PATCH /:mantraId`, `DELETE /:mantraId` under `/api/v1/admin/mantras`). Added dedicated "Manage Mantras" modal in Admin Portal.
     - **Mobile Video Recording Studio & Authentic MP4 Synthesizer:** Built an intuitive recording studio in `pandit_onboarding_screen.dart` with camera/mic permission gating, 4:3 viewfinder frame, corner guides, face silhouette prompt, live status bar (`HD 1080p • 30 FPS`), animated recording indicator with 2-minute countdown timer, dynamic audio waveform bars, video playback preview with seek slider, and authentic ISO Base Media File Format MP4 generation (`ftypisom`, `moov`, `mdat`).
@@ -205,7 +205,7 @@
 | AUTH-04 | Auth | JWT session & role issuance | Implemented and verified | `api_service.dart` | `auth.service.ts` | Signed JWT | None | `auth.test.ts`, `admin.test.ts` | None | P0 | None |
 | AUTH-05 | Auth | Profile view and edit | Implemented and verified | `user_profile_detail_screen.dart` | `users.routes.ts` | `users` table | None | `users.test.ts` | None | P2 | None |
 | HOME-01 | Home | Service tiles & navigation | Implemented and verified | `home_screen.dart` | API endpoints | N/A | None | `widget_test.dart` | None | P2 | None |
-| HOME-02 | Home | Official SARV MANGAL branding | Implemented and verified | `branding.dart` | None | N/A | None | `admin_dashboard_test.dart` | None | P2 | Maintain consistency |
+| HOME-02 | Home | Official SERV MANGAL branding | Implemented and verified | `branding.dart` | None | N/A | None | `admin_dashboard_test.dart` | None | P2 | Maintain consistency |
 | POOJA-01 | Catalog | 26 Pooja catalog listing | Implemented and verified | `book_screen.dart` | `GET /api/v1/poojas` | `poojas` table (26 rows) | None | `poojas.test.ts` | None | P2 | None |
 | POOJA-02 | Catalog | 156 Samagri items & toggles | Implemented and verified | `pooja_booking_flow_screen.dart` | `poojas.routes.ts` | `samagri_items` | None | `bookings.test.ts` | None | P2 | None |
 | BOOK-01 | Booking | Pooja booking form & creation | Implemented and verified | `pooja_booking_flow_screen.dart` | `POST /api/v1/bookings` | `bookings` table | None | `bookings.test.ts` | None | P1 | None |

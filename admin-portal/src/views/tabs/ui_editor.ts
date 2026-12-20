@@ -6,7 +6,12 @@ export async function renderUiEditorTab(container: HTMLElement): Promise<void> {
     <div class="tab-header flex justify-between items-center mb-6">
       <div>
         <h2 class="text-2xl font-bold text-gray-900">App UI Editor & CMS</h2>
-        <p class="text-sm text-gray-500">Remotely customize mobile app layouts, hero banners, 6-box services, and themes without mobile app republishing.</p>
+        <p class="text-sm text-gray-500 mb-1">Remotely customize mobile app layouts, hero banners, 6-box services, and themes without mobile app republishing.</p>
+        <div id="active-version-badge-container" class="inline-flex items-center gap-2 px-2.5 py-1 bg-amber-50 border border-amber-200 rounded-md text-xs font-semibold text-amber-900">
+          <span>Active Live Version: <strong id="header-version-num">...</strong></span>
+          <span class="text-gray-300">•</span>
+          <span id="draft-state-badge" class="text-orange-700">Loading...</span>
+        </div>
       </div>
       <div class="flex gap-3">
         <button id="view-versions-btn" class="btn btn-secondary">
@@ -90,6 +95,16 @@ export async function renderUiEditorTab(container: HTMLElement): Promise<void> {
 
   const currentConfig: AppUiConfigPayload = JSON.parse(JSON.stringify(draftData.config));
   let activePane = "sections";
+
+  // Update header badges
+  const headerVersionNum = container.querySelector("#header-version-num");
+  const draftStateBadge = container.querySelector("#draft-state-badge");
+  if (headerVersionNum) headerVersionNum.textContent = `v${draftData.version}`;
+  if (draftStateBadge) {
+    draftStateBadge.textContent = draftData.isNewDraft
+      ? "Draft (Ready for edits)"
+      : "Draft (Staged - Unpublished)";
+  }
 
   const panesContainer = container.querySelector("#editor-panes-container") as HTMLElement;
   const phoneScreen = container.querySelector("#phone-screen") as HTMLElement;
@@ -194,7 +209,7 @@ export async function renderUiEditorTab(container: HTMLElement): Promise<void> {
         <div class="flex items-center gap-1">
           <span style="color: ${currentConfig.theme.primaryColor}; font-size: 16px;">🕉️</span>
           <div>
-            <div class="font-extrabold text-xs" style="color: ${currentConfig.theme.primaryColor}">SARV MANGAL</div>
+            <div class="font-extrabold text-xs" style="color: ${currentConfig.theme.primaryColor}">SERV MANGAL</div>
             <div class="text-[8px] text-gray-500">Vedic Rituals & Astrology</div>
           </div>
         </div>
@@ -621,7 +636,8 @@ export async function renderUiEditorTab(container: HTMLElement): Promise<void> {
     try {
       const summary = prompt("Brief summary of draft changes (optional):", "Draft update");
       const res = await adminApi.saveAppConfigDraft(currentConfig, summary || undefined);
-      showStatus(`Draft saved successfully (Draft ID: ${res.id})`);
+      showStatus(`💾 Draft saved to database (Draft ID: ${res.id}). Note: Drafts are staged and NOT live on mobile app until published.`);
+      if (draftStateBadge) draftStateBadge.textContent = "Draft (Saved in DB - Unpublished)";
     } catch (err: any) {
       showStatus(`Failed to save draft: ${err.message}`, true);
     }
@@ -636,9 +652,14 @@ export async function renderUiEditorTab(container: HTMLElement): Promise<void> {
     try {
       // First ensure draft is saved
       await adminApi.saveAppConfigDraft(currentConfig, summary || undefined);
-      // Publish
+      // Publish atomically
       const res = await adminApi.publishAppConfig(summary || undefined);
-      showStatus(`🚀 Version ${res.version} is now LIVE for all users! (Published at ${new Date(res.publishedAt).toLocaleTimeString()})`);
+      showStatus(`🚀 Version ${res.version} is now LIVE for all users! Broadcasted live update event at ${new Date(res.publishedAt).toLocaleTimeString()}`);
+
+      // Refresh draftData and update badges
+      draftData = await adminApi.getAppConfigDraft();
+      if (headerVersionNum) headerVersionNum.textContent = `v${res.version}`;
+      if (draftStateBadge) draftStateBadge.textContent = "Published (Live on App)";
     } catch (err: any) {
       showStatus(`Failed to publish: ${err.message}`, true);
     }

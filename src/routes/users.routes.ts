@@ -5,11 +5,23 @@ import {
   getProfileHandler,
   updateProfileHandler,
   updateFcmTokenHandler,
+  uploadAvatarHandler,
+  getAvatarHandler,
+  getUserFavoritesHandler,
+  addFavoriteHandler,
+  removeFavoriteHandler,
 } from "../controllers/users.controller.js";
-import { updateProfileSchema, fcmTokenSchema } from "../validators/users.validator.js";
+import {
+  updateProfileSchema,
+  fcmTokenSchema,
+  uploadAvatarSchema,
+  addFavoriteSchema,
+} from "../validators/users.validator.js";
+import { strictLimiter, apiLimiter } from "../middleware/rate-limit.js";
 
 const usersRouter = Router();
 
+// Profile endpoints
 usersRouter.get("/me", verifyToken, asyncHandler(getProfileHandler));
 usersRouter.get("/profile", verifyToken, asyncHandler(getProfileHandler));
 
@@ -38,6 +50,48 @@ usersRouter.put(
   asyncHandler(updateProfileHandler)
 );
 
+// Profile photo upload and retrieval
+usersRouter.post(
+  "/profile-picture",
+  strictLimiter,
+  verifyToken,
+  validateBody(uploadAvatarSchema),
+  asyncHandler(uploadAvatarHandler)
+);
+usersRouter.post(
+  "/avatar",
+  strictLimiter,
+  verifyToken,
+  validateBody(uploadAvatarSchema),
+  asyncHandler(uploadAvatarHandler)
+);
+usersRouter.get(
+  "/avatar/:filename",
+  asyncHandler(getAvatarHandler)
+);
+
+// Devotee Favorite Pandits
+usersRouter.get(
+  "/favorites",
+  apiLimiter,
+  verifyToken,
+  asyncHandler(getUserFavoritesHandler)
+);
+usersRouter.post(
+  "/favorites",
+  strictLimiter,
+  verifyToken,
+  validateBody(addFavoriteSchema),
+  asyncHandler(addFavoriteHandler)
+);
+usersRouter.delete(
+  "/favorites/:panditId",
+  strictLimiter,
+  verifyToken,
+  asyncHandler(removeFavoriteHandler)
+);
+
+// Notifications FCM Token
 usersRouter.post(
   "/fcm-token",
   verifyToken,

@@ -4,6 +4,9 @@ import { logger } from "../utils/logger.js";
 
 const pool = new Pool({
   connectionString: env.databaseUrl,
+  max: parseInt(process.env.DB_POOL_MAX ?? "20"),
+  idleTimeoutMillis: 30000,
+  connectionTimeoutMillis: 5000,
 });
 
 export async function query<T extends QueryResultRow = QueryResultRow>(
@@ -34,4 +37,5 @@ export async function testDbConnection(): Promise<void> {
   }
 }
 
+export { pool };
 export default pool;

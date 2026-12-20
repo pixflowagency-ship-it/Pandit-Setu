@@ -2,47 +2,25 @@
   "version": "7",
   "dialect": "postgresql",
   "entries": [
-    {
-      "idx": 0,
-      "version": "7",
-      "when": 1784886176465,
-      "tag": "0000_init",
-      "breakpoints": true
-    },
-    {
-      "idx": 1,
-      "version": "7",
-      "when": 1789888559603,
-      "tag": "0001_slow_sharon_carter",
-      "breakpoints": true
-    },
-    {
-      "idx": 2,
-      "version": "7",
-      "when": 1789892286166,
-      "tag": "0002_postgis_setup",
-      "breakpoints": true
-    },
-    {
-      "idx": 3,
-      "version": "7",
-      "when": 1789893467093,
-      "tag": "0003_razorpay_columns",
-      "breakpoints": true
-    },
-    {
-      "idx": 4,
-      "version": "7",
-      "when": 1789893928076,
-      "tag": "0004_add_subscriptions_table",
-      "breakpoints": true
-    },
-    {
-      "idx": 5,
-      "version": "7",
-      "when": 1789894709460,
-      "tag": "0005_fcm_token",
-      "breakpoints": true
-    }
+    { "idx": 0, "version": "7", "when": 1784886176465, "tag": "0000_init", "breakpoints": true },
+    { "idx": 1, "version": "7", "when": 1789888559603, "tag": "0001_slow_sharon_carter", "breakpoints": true },
+    { "idx": 2, "version": "7", "when": 1789892286166, "tag": "0002_postgis_setup", "breakpoints": true },
+    { "idx": 3, "version": "7", "when": 1789893467093, "tag": "0003_razorpay_columns", "breakpoints": true },
+    { "idx": 4, "version": "7", "when": 1789893928076, "tag": "0004_add_subscriptions_table", "breakpoints": true },
+    { "idx": 5, "version": "7", "when": 1789894709460, "tag": "0005_fcm_token", "breakpoints": true },
+    { "idx": 6, "version": "7", "when": 1789894800000, "tag": "0006_poojas_and_samagri_sync", "breakpoints": true },
+    { "idx": 7, "version": "7", "when": 1789894900000, "tag": "0007_products_catalog_sync", "breakpoints": true },
+    { "idx": 8, "version": "7", "when": 1789895000000, "tag": "0008_pandit_onboarding", "breakpoints": true },
+    { "idx": 9, "version": "7", "when": 1789895100000, "tag": "0009_booking_declines", "breakpoints": true },
+    { "idx": 10, "version": "7", "when": 1789895200000, "tag": "0010_booking_lifecycle_statuses", "breakpoints": true },
+    { "idx": 11, "version": "7", "when": 1789895300000, "tag": "0011_dakshina_collections", "breakpoints": true },
+    { "idx": 12, "version": "7", "when": 1789895400000, "tag": "0012_product_orders", "breakpoints": true },
+    { "idx": 13, "version": "7", "when": 1789895500000, "tag": "0013_consultations_and_kundli_orders", "breakpoints": true },
+    { "idx": 14, "version": "7", "when": 1789895600000, "tag": "0014_add_users_address", "breakpoints": true },
+    { "idx": 15, "version": "7", "when": 1789895700000, "tag": "0015_add_mantra_recordings", "breakpoints": true },
+    { "idx": 16, "version": "7", "when": 1789895800000, "tag": "0016_create_approved_mantras", "breakpoints": true },
+    { "idx": 17, "version": "7", "when": 1789895900000, "tag": "0017_create_app_ui_configs", "breakpoints": true },
+    { "idx": 18, "version": "7", "when": 1789896000000, "tag": "0018_create_user_favorites", "breakpoints": true },
+    { "idx": 19, "version": "7", "when": 1793648017836, "tag": "0019_payment_unique_indexes", "breakpoints": true }
   ]
 }

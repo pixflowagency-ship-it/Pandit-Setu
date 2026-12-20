@@ -11,30 +11,39 @@ class UserData {
   static String zodiac = '';
   static String city   = '';
   static String address = '';
+  static String profilePictureUrl = '';
+  static String activeChallengeId = '';
 
   static void save({
-    required String name,
-    required String phone,
-    String email  = '',
-    String dob    = '',
-    String tob    = '',
-    String pob    = '',
-    String gotra  = '',
-    String zodiac = '',
-    String city   = '',
-    String address = '',
+    String? name,
+    String? phone,
+    String? email,
+    String? dob,
+    String? tob,
+    String? pob,
+    String? gotra,
+    String? zodiac,
+    String? city,
+    String? address,
+    String? profilePictureUrl,
   }) {
-    UserData.name   = name;
-    UserData.phone  = phone;
-    UserData.email  = email;
-    UserData.dob    = dob;
-    UserData.tob    = tob;
-    UserData.pob    = pob;
-    UserData.gotra  = gotra;
-    UserData.zodiac = zodiac;
-    UserData.city   = city;
-    UserData.address = address;
+    if (name != null) UserData.name = name;
+    if (phone != null) UserData.phone = phone;
+    if (email != null) UserData.email = email;
+    if (dob != null) UserData.dob = dob;
+    if (tob != null) UserData.tob = tob;
+    if (pob != null) UserData.pob = pob;
+    if (gotra != null) UserData.gotra = gotra;
+    if (zodiac != null) UserData.zodiac = zodiac;
+    if (city != null) UserData.city = city;
+    if (address != null) UserData.address = address;
+    if (profilePictureUrl != null) UserData.profilePictureUrl = profilePictureUrl;
 
+    _persistToPrefs();
+  }
+
+  static void updateProfilePicture(String url) {
+    UserData.profilePictureUrl = url;
     _persistToPrefs();
   }
 
@@ -51,6 +60,7 @@ class UserData {
       await prefs.setString('user_zodiac', zodiac);
       await prefs.setString('user_city', city);
       await prefs.setString('user_address', address);
+      await prefs.setString('user_profile_picture_url', profilePictureUrl);
     } catch (_) {}
   }
 
@@ -67,11 +77,12 @@ class UserData {
       zodiac = prefs.getString('user_zodiac') ?? zodiac;
       city   = prefs.getString('user_city') ?? city;
       address = prefs.getString('user_address') ?? address;
+      profilePictureUrl = prefs.getString('user_profile_picture_url') ?? profilePictureUrl;
     } catch (_) {}
   }
 
   static Future<void> clear() async {
-    name = phone = email = dob = tob = pob = gotra = zodiac = city = address = '';
+    name = phone = email = dob = tob = pob = gotra = zodiac = city = address = profilePictureUrl = activeChallengeId = '';
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.remove('user_name');
@@ -84,6 +95,7 @@ class UserData {
       await prefs.remove('user_zodiac');
       await prefs.remove('user_city');
       await prefs.remove('user_address');
+      await prefs.remove('user_profile_picture_url');
     } catch (_) {}
   }
 

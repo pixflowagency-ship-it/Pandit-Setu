@@ -8,11 +8,27 @@ import type { JwtPayload } from "../../types/auth.js";
  */
 const TEST_JWT_SECRET = "test-secret-for-vitest";
 
+const testDbUrl = process.env.TEST_DATABASE_URL;
+if (!testDbUrl) {
+  throw new Error("TEST_DATABASE_URL environment variable is required to run tests. Example: postgresql://postgres:postgres@172.31.66.185:5432/test_db");
+}
+
+try {
+  const parsed = new URL(testDbUrl);
+  const dbName = parsed.pathname.replace(/^\//, "");
+  if (dbName !== "test_db") {
+    throw new Error(`TEST_DATABASE_URL must target exactly 'test_db', received '${dbName}'`);
+  }
+} catch (err: any) {
+  throw new Error(`Invalid TEST_DATABASE_URL: ${err.message}`);
+}
+
 /** Stub environment variables before any module reads them. */
-vi.stubEnv("DATABASE_URL", "postgresql://test:test@localhost:5432/test_db");
+vi.stubEnv("DATABASE_URL", testDbUrl);
 vi.stubEnv("JWT_SECRET", TEST_JWT_SECRET);
 vi.stubEnv("JWT_EXPIRES_IN", "1h");
 vi.stubEnv("NODE_ENV", "test");
+vi.stubEnv("REDIS_URL", "redis://localhost:6379");
 vi.stubEnv("PORT", "0");
 vi.stubEnv("OTP_EXPIRY_SECONDS", "300");
 vi.stubEnv("GOOGLE_PLACES_API_KEY", "test-places-api-key");

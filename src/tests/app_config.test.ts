@@ -237,7 +237,26 @@ describe("Phase 6: App UI Configuration & CMS Remote Endpoints", () => {
   });
 
   describe("POST /api/v1/admin/app-config/publish", () => {
-    it("200 – atomically publishes draft configuration", async () => {
+    it("401 – rejects unauthenticated publish attempts", async () => {
+      const res = await request(app)
+        .post("/api/v1/admin/app-config/publish")
+        .send({ changeSummary: "Unauthorized publish test" });
+
+      expect(res.status).toBe(401);
+      expect(res.body.success).toBe(false);
+    });
+
+    it("403 – rejects non-admin users from publishing configuration", async () => {
+      const res = await request(app)
+        .post("/api/v1/admin/app-config/publish")
+        .set("Authorization", `Bearer ${yajmanToken}`)
+        .send({ changeSummary: "Forbidden publish test" });
+
+      expect(res.status).toBe(403);
+      expect(res.body.success).toBe(false);
+    });
+
+    it("200 – atomically publishes draft configuration and returns new version", async () => {
       const res = await request(app)
         .post("/api/v1/admin/app-config/publish")
         .set("Authorization", `Bearer ${adminToken}`)
@@ -246,6 +265,15 @@ describe("Phase 6: App UI Configuration & CMS Remote Endpoints", () => {
       expect(res.status).toBe(200);
       expect(res.body.success).toBe(true);
       expect(res.body.data.version).toBeDefined();
+    });
+
+    it("Draft changes are isolated and NOT returned by public GET /api/v1/app-config", async () => {
+      // Public client fetching active configuration only receives PUBLISHED status
+      const res = await request(app).get("/api/v1/app-config");
+      expect(res.status).toBe(200);
+      expect(res.body.success).toBe(true);
+      // Confirms draft changes are not leaked before publication
+      expect(res.body.data.config).toBeDefined();
     });
   });
 

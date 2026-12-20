@@ -6,11 +6,11 @@ async function provisionAdmin() {
   const adminEmail = process.env.ADMIN_INITIAL_EMAIL?.trim().toLowerCase();
   const adminPassword = process.env.ADMIN_INITIAL_PASSWORD;
   const adminPhone = process.env.ADMIN_INITIAL_PHONE || "+919999900000";
-  const adminName = process.env.ADMIN_INITIAL_NAME || "SARV MANGAL Admin Desk";
+  const adminName = process.env.ADMIN_INITIAL_NAME || "SERV MANGAL Admin Desk";
   const forceReset = process.env.FORCE_ADMIN_PASSWORD_RESET === "true";
 
   console.log("==================================================");
-  console.log("SARV MANGAL — Admin Account Provisioning");
+  console.log("SERV MANGAL — Admin Account Provisioning");
   console.log("==================================================");
 
   if (!adminEmail || !adminPassword) {

@@ -7,6 +7,7 @@ const phoneSchema = z
 
 export const sendOtpSchema = z.object({
   phone: phoneSchema,
+  role: z.enum(["YAJMAN", "PANDIT"]).optional(),
 }).strict();
 
 export const verifyOtpSchema = z.object({
@@ -17,6 +18,8 @@ export const verifyOtpSchema = z.object({
     .regex(/^\d{6}$/, "OTP must be a 6-digit code"),
   name: z.string().trim().min(2).max(255).optional(),
   role: z.enum(["YAJMAN", "PANDIT"]).optional(),
+  idempotencyKey: z.string().trim().min(8).max(128).optional(),
+  challengeId: z.string().trim().min(8, "Valid challenge ID is required"),
 }).strict();
 
 export type SendOtpInput = z.infer<typeof sendOtpSchema>;

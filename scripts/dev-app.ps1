@@ -1,5 +1,5 @@
 # ==============================================================================
-# SARV MANGAL - Unified Flutter + Backend Development Runner
+# SERV MANGAL - Unified Flutter + Backend Development Runner
 # ==============================================================================
 param(
     [ValidateSet("emulator", "lan", "phone", "usb", "web", "windows")]
@@ -19,7 +19,7 @@ $FlutterDir = Join-Path $RepoRoot "frontend\pandit_ssetu"
 # Load shared automation functions
 . (Join-Path $ScriptDir "common.ps1")
 
-Write-Header "SARV MANGAL - Unified App Development Startup"
+Write-Header "SERV MANGAL - Unified App Development Startup"
 
 $backendProcess = $null
 $startedBackend = $false

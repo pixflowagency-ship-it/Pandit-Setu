@@ -3,7 +3,7 @@ import 'app_colors.dart';
 import 'app_spacing.dart';
 import 'app_typography.dart';
 
-/// Centralized ThemeData Factory for SARV MANGAL
+/// Centralized ThemeData Factory for SERV MANGAL
 class AppTheme {
   static const String primaryFontFamily = 'Lato';
 

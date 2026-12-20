@@ -111,7 +111,7 @@ vi.mock("../services/socket.service.js", () => {
   };
 });
 
-describe("SARV MANGAL Phase P3: Vedic Consultation API", () => {
+describe("SERV MANGAL Phase P3: Vedic Consultation API", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     process.env.RAZORPAY_KEY_ID = "rzp_test_key_123";

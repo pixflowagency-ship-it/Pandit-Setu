@@ -7,7 +7,7 @@ import 'package:pandit_ssetu/widgets/handmade_kundli_order_modal.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  group('SARV MANGAL Master UI Repair & Persistence Tests', () {
+  group('SERV MANGAL Master UI Repair & Persistence Tests', () {
     testWidgets('1. Kundli Type Selector: Renders Patrika and Online Kundli options', (tester) async {
       tester.view.physicalSize = const Size(800, 1600);
       tester.view.devicePixelRatio = 1.0;

@@ -147,7 +147,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       final options = {
         'key': keyId,
         'amount': amount,
-        'name': 'SARV MANGAL Store',
+        'name': 'SERV MANGAL Store',
         'description': 'Sacred Pooja Samagri Order #$orderId',
         'order_id': razorpayOrderId,
         'timeout': 180,

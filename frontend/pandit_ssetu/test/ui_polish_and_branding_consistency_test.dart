@@ -9,7 +9,7 @@ import 'package:pandit_ssetu/theme/app_typography.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  group('SARV MANGAL UI Polish & Typography Tests', () {
+  group('SERV MANGAL UI Polish & Typography Tests', () {
     testWidgets('1. AppTheme and AppTypography use centralized sans-serif font configuration', (tester) async {
       final theme = AppTheme.lightTheme;
       expect(theme.textTheme.bodyMedium?.fontFamily, contains('Lato'));
@@ -22,8 +22,8 @@ void main() {
       expect(AppTypography.sacredDevanagari.fontFamilyFallback, contains('Noto Sans Devanagari'));
     });
 
-    test('2. Official branding displays exact SARV MANGAL lockup', () {
-      expect(AppBranding.appDisplayName, equals('SARV MANGAL'));
+    test('2. Official branding displays exact SERV MANGAL lockup', () {
+      expect(AppBranding.appDisplayName, equals('SERV MANGAL'));
       expect(AppBranding.appTagline, equals('सर्व मंगल मांगल्ये शिवे सर्वार्थ साधिके'));
     });
 
@@ -37,7 +37,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Top bar title renders
-      expect(find.text('SARV MANGAL'), findsOneWidget);
+      expect(find.text('SERV MANGAL'), findsOneWidget);
 
       // Verify that the ritual-mode banner and switch buttons are completely absent
       expect(find.text('Offline Ritual Mode'), findsNothing);
@@ -136,7 +136,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('SARV MANGAL'), findsOneWidget);
+      expect(find.text('SERV MANGAL'), findsOneWidget);
       expect(find.text('Select Ritual'), findsOneWidget);
     });
   });

@@ -38,7 +38,7 @@ vi.mock("../db/index.js", () => ({
   approvedMantras: {},
 }));
 
-describe("SARV MANGAL — Pandit Mantra Recording Verification Suite", () => {
+describe("SERV MANGAL — Pandit Mantra Recording Verification Suite", () => {
   const panditUserId = "55555555-5555-5555-5555-555555555555";
   const panditId = "pandit-record-test-id";
   const recordingId = "rec-test-123";

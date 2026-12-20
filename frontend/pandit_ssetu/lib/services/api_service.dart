@@ -14,13 +14,19 @@ class ApiService {
     return prefs.getString('token');
   }
 
-  /// Sends 6-digit OTP to user's mobile number
-  static Future<Map<String, dynamic>> sendOtp(String phone) async {
+  /// Sends 6-digit OTP to user's mobile number for a specific role (YAJMAN or PANDIT)
+  static Future<Map<String, dynamic>> sendOtp(
+    String phone, {
+    required String role,
+  }) async {
     final cleanPhone = phone.replaceAll(RegExp(r'\s+'), '').trim();
     final response = await http.post(
       Uri.parse('$baseUrl/auth/send-otp'),
       headers: {'Content-Type': 'application/json'},
-      body: jsonEncode({'phone': cleanPhone}),
+      body: jsonEncode({
+        'phone': cleanPhone,
+        'role': role,
+      }),
     );
 
     final data = jsonDecode(response.body);
@@ -39,17 +45,27 @@ class ApiService {
     String otp,
     String name, {
     String? role,
+    String? challengeId,
+    String? idempotencyKey,
   }) async {
     final cleanPhone = phone.replaceAll(RegExp(r'\s+'), '').trim();
     try {
       final response = await http.post(
         Uri.parse('$baseUrl/auth/verify-otp'),
-        headers: {'Content-Type': 'application/json'},
+        headers: {
+          'Content-Type': 'application/json',
+          if (idempotencyKey != null && idempotencyKey.isNotEmpty)
+            'x-idempotency-key': idempotencyKey,
+          if (challengeId != null && challengeId.isNotEmpty)
+            'x-challenge-id': challengeId,
+        },
         body: jsonEncode({
           'phone': cleanPhone,
           'otp': otp.trim(),
           if (name.trim().isNotEmpty) 'name': name.trim(),
           if (role != null && role.isNotEmpty) 'role': role,
+          if (challengeId != null && challengeId.isNotEmpty) 'challengeId': challengeId,
+          if (idempotencyKey != null && idempotencyKey.isNotEmpty) 'idempotencyKey': idempotencyKey,
         }),
       );
 
@@ -64,13 +80,16 @@ class ApiService {
         }
         return data;
       } else {
-        final errorMsg = data['error']?['message'] ?? 'Invalid OTP';
+        final errorMsg = data['error']?['message'] ?? 'Failed to verify OTP (${response.statusCode})';
         debugPrint('verifyOtp error: $errorMsg');
-        return null;
+        return data is Map<String, dynamic> ? data : {'success': false, 'error': {'message': errorMsg}};
       }
     } catch (e) {
       debugPrint('Error in verifyOtp: $e');
-      return null;
+      return {
+        'success': false,
+        'error': {'message': 'Network connection error: $e'}
+      };
     }
   }
 
@@ -122,6 +141,146 @@ class ApiService {
     } else {
       final msg = data['error']?['message'] ?? 'Failed to update profile (${response.statusCode})';
       throw Exception(msg);
+    }
+  }
+
+  /// Uploads user's profile avatar to backend storage and persists URL
+  static Future<Map<String, dynamic>> uploadProfilePicture(
+    Uint8List imageBytes, {
+    String filename = 'profile.jpg',
+    String mimeType = 'image/jpeg',
+  }) async {
+    final token = await getToken();
+    if (token == null || token.isEmpty) {
+      throw Exception('Session expired. Please log in again.');
+    }
+
+    final base64Image = base64Encode(imageBytes);
+
+    final response = await http.post(
+      Uri.parse('$baseUrl/users/profile-picture'),
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer $token',
+      },
+      body: jsonEncode({
+        'imageBase64': base64Image,
+        'mimeType': mimeType,
+        'fileName': filename,
+      }),
+    );
+
+    final data = jsonDecode(response.body);
+    if (response.statusCode == 200 && data['success'] == true) {
+      return data;
+    } else {
+      final msg = data['error']?['message'] ?? 'Failed to upload profile photo (${response.statusCode})';
+      throw Exception(msg);
+    }
+  }
+
+  /// Fetches devotee's real saved favorite Pandits from database
+  static Future<List<Map<String, dynamic>>> getFavorites() async {
+    final token = await getToken();
+    if (token == null || token.isEmpty) {
+      return [];
+    }
+
+    try {
+      final response = await http.get(
+        Uri.parse('$baseUrl/users/favorites'),
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+      ).timeout(const Duration(seconds: 8));
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        final list = data['data']?['favorites'] ?? data['data'] ?? [];
+        return List<Map<String, dynamic>>.from(list);
+      }
+      return [];
+    } catch (e) {
+      debugPrint('Error fetching devotee favorites: $e');
+      return [];
+    }
+  }
+
+  /// Explicitly adds a Pandit to user's favorites
+  static Future<Map<String, dynamic>> addFavorite(String panditId) async {
+    final token = await getToken();
+    if (token == null || token.isEmpty) {
+      throw Exception('Authentication required to save favorites.');
+    }
+
+    final response = await http.post(
+      Uri.parse('$baseUrl/users/favorites'),
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer $token',
+      },
+      body: jsonEncode({'panditId': panditId}),
+    );
+
+    final data = jsonDecode(response.body);
+    if (response.statusCode == 200 || response.statusCode == 201) {
+      return data;
+    } else {
+      final msg = data['error']?['message'] ?? 'Failed to add favorite Pandit (${response.statusCode})';
+      throw Exception(msg);
+    }
+  }
+
+  /// Removes a Pandit from user's favorites
+  static Future<Map<String, dynamic>> removeFavorite(String panditId) async {
+    final token = await getToken();
+    if (token == null || token.isEmpty) {
+      throw Exception('Authentication required to update favorites.');
+    }
+
+    final response = await http.delete(
+      Uri.parse('$baseUrl/users/favorites/$panditId'),
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer $token',
+      },
+    );
+
+    final data = jsonDecode(response.body);
+    if (response.statusCode == 200) {
+      return data;
+    } else {
+      final msg = data['error']?['message'] ?? 'Failed to remove favorite Pandit (${response.statusCode})';
+      throw Exception(msg);
+    }
+  }
+
+  /// Fetches devotee's genuine payment transactions history
+  static Future<List<Map<String, dynamic>>> getPaymentTransactions() async {
+    final token = await getToken();
+    if (token == null || token.isEmpty) {
+      return [];
+    }
+
+    try {
+      final response = await http.get(
+        Uri.parse('$baseUrl/payments/my-transactions'),
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+      ).timeout(const Duration(seconds: 8));
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        final list = data['data']?['items'] ?? data['data']?['transactions'] ?? [];
+        return List<Map<String, dynamic>>.from(list);
+      }
+      return [];
+    } catch (e) {
+      debugPrint('Error fetching payment transactions: $e');
+      return [];
     }
   }
 
@@ -188,6 +347,35 @@ class ApiService {
       return null;
     } else {
       throw Exception('Failed to fetch product details (${response.statusCode})');
+    }
+  }
+
+  /// Fetches live ritual samagri items from the PostgreSQL database
+  static Future<List<Map<String, dynamic>>> getSamagriItems({
+    int page = 1,
+    int limit = 50,
+    String? category,
+    String? search,
+  }) async {
+    String url = '$baseUrl/samagri?page=$page&limit=$limit';
+    if (category != null && category.isNotEmpty && category != 'All') {
+      url += '&category=${Uri.encodeComponent(category)}';
+    }
+    if (search != null && search.trim().isNotEmpty) {
+      url += '&search=${Uri.encodeComponent(search.trim())}';
+    }
+
+    final response = await http.get(
+      Uri.parse(url),
+      headers: {'Content-Type': 'application/json'},
+    );
+
+    if (response.statusCode == 200) {
+      final data = jsonDecode(response.body);
+      final items = data['data']?['items'] ?? data['data'] ?? [];
+      return List<Map<String, dynamic>>.from(items);
+    } else {
+      throw Exception('Failed to fetch samagri items (${response.statusCode})');
     }
   }
 
@@ -1418,7 +1606,7 @@ class ApiService {
   }
 
   // ==========================================
-  // SARV MANGAL Phase P3: Consultation APIs
+  // SERV MANGAL Phase P3: Consultation APIs
   // ==========================================
 
   /// Submits a persistent Vedic consultation request
@@ -1715,7 +1903,7 @@ class ApiService {
   }
 
   // ==========================================
-  // SARV MANGAL Phase P3: Handmade Kundli APIs
+  // SERV MANGAL Phase P3: Handmade Kundli APIs
   // ==========================================
 
   /// Submits a persistent handmade Kundli request
@@ -2088,7 +2276,120 @@ class ApiService {
       throw Exception(msg);
     }
   }
+
+  // ===========================================================================
+  // VEDIC PANCHANG & HINDU CALENDAR ENDPOINTS
+  // ===========================================================================
+
+  /// Fetches verified Vedic Panchang for a specific date and coordinates/city.
+  /// Defaults to device's current date and location if omitted.
+  static Future<Map<String, dynamic>> getPanchang({
+    String? date,
+    double? latitude,
+    double? longitude,
+    String? city,
+    double? timezone,
+  }) async {
+    final queryParams = <String, String>{};
+    if (date != null && date.isNotEmpty) queryParams['date'] = date;
+    if (latitude != null) queryParams['latitude'] = latitude.toString();
+    if (longitude != null) queryParams['longitude'] = longitude.toString();
+    if (city != null && city.isNotEmpty) queryParams['city'] = city;
+    if (timezone != null) queryParams['timezone'] = timezone.toString();
+
+    final uri = Uri.parse('$baseUrl/panchang/daily').replace(
+      queryParameters: queryParams.isNotEmpty ? queryParams : null,
+    );
+
+    final response = await http.get(
+      uri,
+      headers: {'Content-Type': 'application/json'},
+    ).timeout(const Duration(seconds: 10));
+
+    final data = jsonDecode(response.body);
+    if (response.statusCode == 200 && data['success'] == true) {
+      return Map<String, dynamic>.from(data['data'] ?? {});
+    } else {
+      final msg = data['error']?['message'] ?? 'Failed to load Panchang (${response.statusCode})';
+      throw Exception(msg);
+    }
+  }
+
+  /// Fetches month calendar summary array with Tithi, Paksha, and festival markers
+  static Future<List<Map<String, dynamic>>> getMonthPanchang({
+    required int year,
+    required int month,
+    double? latitude,
+    double? longitude,
+    String? city,
+    double? timezone,
+  }) async {
+    final queryParams = <String, String>{
+      'year': year.toString(),
+      'month': month.toString(),
+    };
+    if (latitude != null) queryParams['latitude'] = latitude.toString();
+    if (longitude != null) queryParams['longitude'] = longitude.toString();
+    if (city != null && city.isNotEmpty) queryParams['city'] = city;
+    if (timezone != null) queryParams['timezone'] = timezone.toString();
+
+    final uri = Uri.parse('$baseUrl/panchang/month').replace(
+      queryParameters: queryParams,
+    );
+
+    final response = await http.get(
+      uri,
+      headers: {'Content-Type': 'application/json'},
+    ).timeout(const Duration(seconds: 10));
+
+    final data = jsonDecode(response.body);
+    if (response.statusCode == 200 && data['success'] == true) {
+      final days = data['data']?['days'];
+      if (days is List) {
+        return days.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+      }
+      return [];
+    } else {
+      final msg = data['error']?['message'] ?? 'Failed to load month calendar (${response.statusCode})';
+      throw Exception(msg);
+    }
+  }
+
+  /// Fetches upcoming Hindu festivals, Ekadashis, and Vrats
+  static Future<List<Map<String, dynamic>>> getUpcomingFestivals({
+    String? fromDate,
+    int limit = 10,
+  }) async {
+    final queryParams = <String, String>{
+      'limit': limit.toString(),
+    };
+    if (fromDate != null && fromDate.isNotEmpty) {
+      queryParams['fromDate'] = fromDate;
+    }
+
+    final uri = Uri.parse('$baseUrl/panchang/festivals').replace(
+      queryParameters: queryParams,
+    );
+
+    final response = await http.get(
+      uri,
+      headers: {'Content-Type': 'application/json'},
+    ).timeout(const Duration(seconds: 10));
+
+    final data = jsonDecode(response.body);
+    if (response.statusCode == 200 && data['success'] == true) {
+      final festivals = data['data']?['festivals'];
+      if (festivals is List) {
+        return festivals.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+      }
+      return [];
+    } else {
+      final msg = data['error']?['message'] ?? 'Failed to load festivals (${response.statusCode})';
+      throw Exception(msg);
+    }
+  }
 }
+
 
 
 

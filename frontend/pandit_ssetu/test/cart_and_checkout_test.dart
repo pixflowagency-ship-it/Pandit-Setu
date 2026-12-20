@@ -8,7 +8,7 @@ import 'package:pandit_ssetu/screens/checkout_screen.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  group('SARV MANGAL Stage 3: CartService Unit & Persistence Tests', () {
+  group('SERV MANGAL Stage 3: CartService Unit & Persistence Tests', () {
     late CartService cart;
 
     setUp(() async {
@@ -151,7 +151,7 @@ void main() {
     });
   });
 
-  group('SARV MANGAL Stage 3: CartScreen Widget Tests', () {
+  group('SERV MANGAL Stage 3: CartScreen Widget Tests', () {
     setUp(() async {
       SharedPreferences.setMockInitialValues({});
       await CartService.instance.clearCart();
@@ -219,7 +219,7 @@ void main() {
     });
   });
 
-  group('SARV MANGAL Stage 3: CheckoutScreen Widget & Validation Tests', () {
+  group('SERV MANGAL Stage 3: CheckoutScreen Widget & Validation Tests', () {
     setUp(() async {
       SharedPreferences.setMockInitialValues({});
       await CartService.instance.clearCart();
@@ -262,7 +262,7 @@ void main() {
     });
   });
 
-  group('SARV MANGAL Stage 3: Product Pagination and Deduplication Tests', () {
+  group('SERV MANGAL Stage 3: Product Pagination and Deduplication Tests', () {
     test('15. Deduplication preserves unique products across paginated responses', () {
       final List<Map<String, dynamic>> existing = [
         {'id': 'prod-1', 'name': 'Item 1'},

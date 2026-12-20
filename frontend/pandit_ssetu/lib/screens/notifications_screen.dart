@@ -17,7 +17,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       'id': '1',
       'category': 'bookings',
       'title': 'Booking Confirmed!',
-      'description': 'Pt. Rameshwar Sharma has accepted your request for Satyanarayan Pooja on 25 July at 09:30 AM.',
+      'description': 'Your upcoming Pooja booking request has been confirmed with your assigned Vedic Pandit.',
       'time': '10 mins ago',
       'icon': 'check_circle',
     },

@@ -17,7 +17,7 @@ void main() {
     );
   }
 
-  group('SARV MANGAL Design System Widget Tests', () {
+  group('SERV MANGAL Design System Widget Tests', () {
     testWidgets('SarvButton renders label and triggers tap callback', (tester) async {
       bool tapped = false;
       await tester.pumpWidget(

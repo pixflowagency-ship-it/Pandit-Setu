@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
 import 'user_data.dart';
 import 'services/api_service.dart';
+import 'services/language_service.dart';
 
 class _C {
   static const parchmentBg = Color(0xFFFDFAF3);
@@ -25,6 +27,7 @@ class UserProfileDetailScreen extends StatefulWidget {
 class _UserProfileDetailScreenState extends State<UserProfileDetailScreen> {
 
   bool _isEditing = false;
+  bool _isUploadingPhoto = false;
 
   late TextEditingController _nameCtrl;
   late TextEditingController _phoneCtrl;
@@ -40,6 +43,11 @@ class _UserProfileDetailScreenState extends State<UserProfileDetailScreen> {
     super.initState();
     _initControllers();
     _fetchProfileFromServer();
+    languageService.addListener(_onLangChange);
+  }
+
+  void _onLangChange() {
+    if (mounted) setState(() {});
   }
 
   Future<void> _fetchProfileFromServer() async {
@@ -62,6 +70,7 @@ class _UserProfileDetailScreenState extends State<UserProfileDetailScreen> {
           final fetchedGotra = user['gotra']?.toString();
           final fetchedZodiac = user['zodiac']?.toString();
           final fetchedCity = user['city']?.toString();
+          final fetchedPic = (user['profilePictureUrl'] ?? user['profilePicUrl'])?.toString();
 
           UserData.save(
             name: (fetchedName != null && fetchedName.trim().isNotEmpty) ? fetchedName : UserData.name,
@@ -73,6 +82,7 @@ class _UserProfileDetailScreenState extends State<UserProfileDetailScreen> {
             gotra: (fetchedGotra != null && fetchedGotra.trim().isNotEmpty) ? fetchedGotra : UserData.gotra,
             zodiac: (fetchedZodiac != null && fetchedZodiac.trim().isNotEmpty) ? fetchedZodiac : UserData.zodiac,
             city: (fetchedCity != null && fetchedCity.trim().isNotEmpty) ? fetchedCity : UserData.city,
+            profilePictureUrl: (fetchedPic != null && fetchedPic.trim().isNotEmpty) ? fetchedPic : UserData.profilePictureUrl,
           );
 
           if (mounted && !_isEditing) {
@@ -94,6 +104,60 @@ class _UserProfileDetailScreenState extends State<UserProfileDetailScreen> {
     }
   }
 
+  Future<void> _pickAndUploadPhoto() async {
+    try {
+      final picker = ImagePicker();
+      final picked = await picker.pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 1024,
+        maxHeight: 1024,
+        imageQuality: 85,
+      );
+      if (picked == null) return;
+
+      setState(() => _isUploadingPhoto = true);
+      final bytes = await picked.readAsBytes();
+      final res = await ApiService.uploadProfilePicture(bytes, filename: picked.name);
+
+      if (res['success'] == true && res['url'] != null) {
+        final newUrl = res['url'].toString();
+        UserData.updateProfilePicture(newUrl);
+        if (mounted) {
+          setState(() => _isUploadingPhoto = false);
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                languageService.isHindi
+                    ? 'प्रोफ़ाइल फ़ोटो सफलतापूर्वक अपडेट की गई!'
+                    : 'Profile photo updated successfully!',
+              ),
+              backgroundColor: const Color(0xFF16A34A),
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+        }
+      } else {
+        throw Exception(res['message'] ?? 'Upload failed');
+      }
+    } catch (e) {
+      debugPrint('Photo upload error: $e');
+      if (mounted) {
+        setState(() => _isUploadingPhoto = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              languageService.isHindi
+                  ? 'फ़ोटो अपलोड विफल रहा। कृपया पुनः प्रयास करें।'
+                  : 'Photo upload failed. Please try again.',
+            ),
+            backgroundColor: const Color(0xFFDC2626),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    }
+  }
+
   void _initControllers() {
     _nameCtrl   = TextEditingController(text: UserData.name);
     _phoneCtrl  = TextEditingController(text: UserData.phone);
@@ -107,6 +171,7 @@ class _UserProfileDetailScreenState extends State<UserProfileDetailScreen> {
 
   @override
   void dispose() {
+    languageService.removeListener(_onLangChange);
     _nameCtrl.dispose();
     _phoneCtrl.dispose();
     _emailCtrl.dispose();
@@ -361,8 +426,8 @@ class _UserProfileDetailScreenState extends State<UserProfileDetailScreen> {
 
         Stack(
           alignment: Alignment.center,
+          clipBehavior: Clip.none,
           children: [
-
             Container(
               width: 148,
               height: 148,
@@ -379,33 +444,92 @@ class _UserProfileDetailScreenState extends State<UserProfileDetailScreen> {
               ),
             ),
 
-            Container(
-              width: 118,
-              height: 118,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: const LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [Color(0xFFF18C16), Color(0xFFE5A93B)],
-                ),
-                border: Border.all(color: Colors.white, width: 3),
-                boxShadow: [
-                  BoxShadow(
-                    color: _C.saffronGold.withValues(alpha: 0.35),
-                    blurRadius: 16,
-                    offset: const Offset(0, 6),
+            GestureDetector(
+              onTap: _isUploadingPhoto ? null : _pickAndUploadPhoto,
+              child: Container(
+                width: 118,
+                height: 118,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: const LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [Color(0xFFF18C16), Color(0xFFE5A93B)],
                   ),
-                ],
+                  border: Border.all(color: Colors.white, width: 3),
+                  boxShadow: [
+                    BoxShadow(
+                      color: _C.saffronGold.withValues(alpha: 0.35),
+                      blurRadius: 16,
+                      offset: const Offset(0, 6),
+                    ),
+                  ],
+                ),
+                child: ClipOval(
+                  child: _isUploadingPhoto
+                      ? const Center(
+                          child: CircularProgressIndicator(
+                            color: Colors.white,
+                            strokeWidth: 3,
+                          ),
+                        )
+                      : (UserData.profilePictureUrl.isNotEmpty
+                          ? Image.network(
+                              UserData.profilePictureUrl,
+                              width: 118,
+                              height: 118,
+                              fit: BoxFit.cover,
+                              errorBuilder: (context, error, stackTrace) =>
+                                  Center(
+                                child: Text(
+                                  _initials,
+                                  style: GoogleFonts.lato(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 40,
+                                    color: Colors.white,
+                                    letterSpacing: 2,
+                                  ),
+                                ),
+                              ),
+                            )
+                          : Center(
+                              child: Text(
+                                _initials,
+                                style: GoogleFonts.lato(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 40,
+                                  color: Colors.white,
+                                  letterSpacing: 2,
+                                ),
+                              ),
+                            )),
+                ),
               ),
-              child: Center(
-                child: Text(
-                  _initials,
-                  style: GoogleFonts.lato(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 40,
+            ),
+
+            Positioned(
+              bottom: 8,
+              right: 8,
+              child: GestureDetector(
+                onTap: _isUploadingPhoto ? null : _pickAndUploadPhoto,
+                child: Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: _C.richAmber,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: Colors.white, width: 2),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.2),
+                        blurRadius: 6,
+                        offset: const Offset(0, 2),
+                      ),
+                    ],
+                  ),
+                  child: const Icon(
+                    Icons.camera_alt,
+                    size: 16,
                     color: Colors.white,
-                    letterSpacing: 2,
                   ),
                 ),
               ),
@@ -441,7 +565,9 @@ class _UserProfileDetailScreenState extends State<UserProfileDetailScreen> {
                 color: Color(0xFF819B4C), size: 15),
             const SizedBox(width: 6),
             Text(
-              UserData.email,
+              UserData.email.isNotEmpty
+                  ? UserData.email
+                  : 'devotee@servmangal.com',
               style: GoogleFonts.lato(
                   fontSize: 13, color: _C.mediumAmber),
             ),
@@ -527,8 +653,8 @@ class _UserProfileDetailScreenState extends State<UserProfileDetailScreen> {
     final items = [
       {
         'icon': Icons.edit_outlined,
-        'label': 'Edit Profile',
-        'sub': 'Update your devotee information',
+        'label': languageService.isHindi ? 'प्रोफ़ाइल संपादित करें' : 'Edit Profile',
+        'sub': languageService.isHindi ? 'यजमान जानकारी अपडेट करें' : 'Update your devotee information',
         'onTap': () {
           _initControllers();
           setState(() => _isEditing = true);
@@ -536,21 +662,27 @@ class _UserProfileDetailScreenState extends State<UserProfileDetailScreen> {
       },
       {
         'icon': Icons.calendar_today_outlined,
-        'label': 'My Bookings',
-        'sub': 'View upcoming & past rituals',
-        'onTap': () => context.go('/profile'),
+        'label': languageService.isHindi ? 'मेरी बुकिंग्स' : 'My Bookings',
+        'sub': languageService.isHindi ? 'आगामी और पिछले अनुष्ठान देखें' : 'View upcoming & past rituals',
+        'onTap': () => context.push('/bookings'),
       },
       {
-        'icon': Icons.lock_outline,
-        'label': 'Payments',
-        'sub': 'Transaction history & wallet',
-        'onTap': () {},
+        'icon': Icons.account_balance_wallet_outlined,
+        'label': languageService.isHindi ? 'भुगतान और लेनदेन' : 'Payments',
+        'sub': languageService.isHindi ? 'लेनदेन इतिहास और रसीदें' : 'Transaction history & wallet',
+        'onTap': () => context.push('/payments'),
       },
       {
         'icon': Icons.notifications_outlined,
-        'label': 'Notifications',
-        'sub': 'Manage your alerts',
-        'onTap': () {},
+        'label': languageService.isHindi ? 'सूचनाएं' : 'Notifications',
+        'sub': languageService.isHindi ? 'अलर्ट और संदेश प्रबंधित करें' : 'Manage your alerts',
+        'onTap': () => context.push('/notifications'),
+      },
+      {
+        'icon': Icons.language,
+        'label': languageService.isHindi ? 'भाषा बदलें (Language)' : 'Change Language (भाषा)',
+        'sub': languageService.isHindi ? 'वर्तमान: हिंदी (Switch to English)' : 'Current: English (हिंदी में बदलें)',
+        'onTap': () => languageService.toggleLanguage(),
       },
     ];
 

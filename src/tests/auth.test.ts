@@ -25,9 +25,28 @@ vi.mock("../db/index.js", () => {
 /* Mock OTP service so we can control verification results */
 vi.mock("../services/otp.service.js", () => ({
   createOtp: vi.fn().mockResolvedValue("123456"),
+  createOtpChallenge: vi.fn().mockResolvedValue({ otp: "123456", challengeId: "c-mock-123" }),
   verifyOtp: vi.fn().mockResolvedValue(true),
+  verifyOtpDetailed: vi.fn().mockImplementation((_phone: string, otp: string) => {
+    return Promise.resolve(otp === "000000" ? "INVALID" : "VALID_PRIMARY");
+  }),
+  beginOtpVerification: vi.fn().mockImplementation((_phone: string, otp: string) => {
+    return Promise.resolve(
+      otp === "000000"
+        ? { status: "INVALID" }
+        : { status: "ACQUIRED_PRIMARY", flightId: "mock-flight-id", challengeId: "c-mock-123" },
+    );
+  }),
+  commitOtpConsumption: vi.fn().mockResolvedValue(undefined),
+  rollbackOtpVerification: vi.fn().mockResolvedValue(undefined),
+  waitForInFlightSession: vi.fn().mockResolvedValue(null),
+  registerInFlightPromise: vi.fn(),
+  cacheAuthSession: vi.fn().mockResolvedValue(undefined),
+  getCachedAuthSession: vi.fn().mockResolvedValue(null),
+  getCachedSession: vi.fn().mockResolvedValue(null),
   normalizePhone: (p: string) => p.replace(/\s+/g, "").trim(),
   getOtpExpirySeconds: () => 300,
+  getRedisKeyPrefix: (p: string) => `{otp:${p}}`,
 }));
 
 /* Mock SMS service — no real SMS in tests */
@@ -36,9 +55,10 @@ vi.mock("../services/sms.service.js", () => ({
 }));
 
 import app from "../app.js";
-import { verifyOtp } from "../services/otp.service.js";
+import { verifyOtp, verifyOtpDetailed } from "../services/otp.service.js";
 
 const mockedVerifyOtp = vi.mocked(verifyOtp);
+const mockedVerifyOtpDetailed = vi.mocked(verifyOtpDetailed);
 
 describe("POST /api/v1/auth/send-otp", () => {
   it("200 – sends OTP for a valid phone", async () => {
@@ -85,14 +105,24 @@ describe("POST /api/v1/auth/send-otp", () => {
 describe("POST /api/v1/auth/verify-otp", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockedVerifyOtpDetailed.mockResolvedValue("VALID_PRIMARY");
+  });
+
+  it("400 – rejects request missing mandatory challengeId", async () => {
+    const res = await request(app)
+      .post("/api/v1/auth/verify-otp")
+      .send({ phone: "9876543210", otp: "123456" });
+
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe("VALIDATION_ERROR");
   });
 
   it("401 – rejects wrong OTP", async () => {
-    mockedVerifyOtp.mockResolvedValue(false);
+    mockedVerifyOtpDetailed.mockResolvedValue("INVALID");
 
     const res = await request(app)
       .post("/api/v1/auth/verify-otp")
-      .send({ phone: "9876543210", otp: "000000" });
+      .send({ phone: "9876543210", otp: "000000", challengeId: "c-mock-123" });
 
     expect(res.status).toBe(401);
     expect(res.body.error.code).toBe("INVALID_OTP");
@@ -101,7 +131,7 @@ describe("POST /api/v1/auth/verify-otp", () => {
   it("400 – rejects invalid role parameter", async () => {
     const res = await request(app)
       .post("/api/v1/auth/verify-otp")
-      .send({ phone: "9876543210", otp: "123456", role: "ADMIN" });
+      .send({ phone: "9876543210", otp: "123456", role: "ADMIN", challengeId: "c-mock-123" });
 
     expect(res.status).toBe(400);
     expect(res.body.error.code).toBe("VALIDATION_ERROR");
@@ -130,7 +160,7 @@ describe("POST /api/v1/auth/verify-otp", () => {
 
     const res = await request(app)
       .post("/api/v1/auth/verify-otp")
-      .send({ phone: "9876543210", otp: "123456", role: "PANDIT" });
+      .send({ phone: "9876543210", otp: "123456", role: "PANDIT", challengeId: "c-mock-123" });
 
     expect(res.status).toBe(200);
     expect(res.body.success).toBe(true);
@@ -153,7 +183,7 @@ describe("POST /api/v1/auth/verify-otp", () => {
 
     const res = await request(app)
       .post("/api/v1/auth/verify-otp")
-      .send({ phone: "9876543210", otp: "123456", role: "YAJMAN" });
+      .send({ phone: "9876543210", otp: "123456", role: "YAJMAN", challengeId: "c-mock-123" });
 
     expect(res.status).toBe(200);
     expect(res.body.success).toBe(true);
@@ -175,7 +205,7 @@ describe("POST /api/v1/auth/verify-otp", () => {
 
     const res = await request(app)
       .post("/api/v1/auth/verify-otp")
-      .send({ phone: "9876543210", otp: "123456", role: "PANDIT" });
+      .send({ phone: "9876543210", otp: "123456", role: "PANDIT", challengeId: "c-mock-123" });
 
     expect(res.status).toBe(200);
     expect(res.body.success).toBe(true);
@@ -202,7 +232,7 @@ describe("POST /api/v1/auth/verify-otp", () => {
 
     const res = await request(app)
       .post("/api/v1/auth/verify-otp")
-      .send({ phone: "9876543210", otp: "123456", role: "YAJMAN" });
+      .send({ phone: "9876543210", otp: "123456", role: "YAJMAN", challengeId: "c-mock-123" });
 
     expect(res.status).toBe(200);
     expect(res.body.success).toBe(true);
@@ -230,7 +260,7 @@ describe("POST /api/v1/auth/verify-otp", () => {
 
     const res = await request(app)
       .post("/api/v1/auth/verify-otp")
-      .send({ phone: "9876543210", otp: "123456", role: "PANDIT" });
+      .send({ phone: "9876543210", otp: "123456", role: "PANDIT", challengeId: "c-mock-123" });
 
     expect(res.status).toBe(200);
     expect(res.body.success).toBe(true);

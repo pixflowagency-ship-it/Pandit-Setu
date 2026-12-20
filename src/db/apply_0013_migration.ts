@@ -4,7 +4,7 @@ import pool from "../config/db.js";
 
 async function applyMigration() {
   console.log("==================================================");
-  console.log("SARV MANGAL — Executing Migration 0013 & Spatial Index");
+  console.log("SERV MANGAL — Executing Migration 0013 & Spatial Index");
   console.log("==================================================");
 
   const client = await pool.connect();

@@ -6,7 +6,7 @@ export async function renderOverviewTab(container: HTMLElement): Promise<void> {
     <div class="view-header">
       <div>
         <h2 class="view-title">System & Operations Overview</h2>
-        <p class="view-subtitle">Live health status and lifecycle queues across SARV MANGAL platform</p>
+        <p class="view-subtitle">Live health status and lifecycle queues across SERV MANGAL platform</p>
       </div>
       <button id="refresh-overview-btn" class="btn btn-secondary btn-sm">
         <span>🔄 Refresh Live Metrics</span>

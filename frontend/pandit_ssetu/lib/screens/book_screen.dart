@@ -273,7 +273,7 @@ class _BookScreenState extends State<BookScreen> {
                 const SizedBox(width: 8),
                 Flexible(
                   child: Text(
-                    'SARV MANGAL',
+                    'SERV MANGAL',
                     style: GoogleFonts.lato(
                       fontSize: 17,
                       fontWeight: FontWeight.bold,

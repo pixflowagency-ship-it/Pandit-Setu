@@ -31,7 +31,7 @@ export function renderDashboardView(container: HTMLElement, onLogout: () => void
       <div class="header-left">
         <div class="header-logo-icon">🚩</div>
         <div class="header-title-box">
-          <h1>SARV MANGAL — Verification & Admin Desk</h1>
+          <h1>SERV MANGAL — Verification & Admin Desk</h1>
           <p>सर्व मंगल मांगल्ये शिवे सर्वार्थ साधिके • Central Operations Engine</p>
         </div>
       </div>

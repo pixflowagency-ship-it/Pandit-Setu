@@ -12,7 +12,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
 
-  // Colors matching SARV MANGAL theme
+  // Colors matching SERV MANGAL theme
   static const Color primarySaffron = Color(0xFFE65100);
   static const Color accentGold = Color(0xFFFFB300);
   static const Color darkBg = Color(0xFF1E1E24);
@@ -217,7 +217,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
       builder: (ctx) => AlertDialog(
         title: const Text('Approve Pandit Application'),
         content: Text(
-          'Are you sure you want to approve $panditName as a verified SARV MANGAL Pandit? '
+          'Are you sure you want to approve $panditName as a verified SERV MANGAL Pandit? '
           'This will allow them to accept bookings and go on-duty.',
         ),
         actions: [
@@ -1333,7 +1333,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
             Icon(Icons.admin_panel_settings, color: accentGold),
             SizedBox(width: 8),
             Text(
-              'SARV MANGAL Admin Desk',
+              'SERV MANGAL Admin Desk',
               style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
             ),
           ],
@@ -1445,7 +1445,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'SARV MANGAL Verification Desk',
+                        'SERV MANGAL Verification Desk',
                         style: TextStyle(
                           color: Colors.white,
                           fontSize: 18,

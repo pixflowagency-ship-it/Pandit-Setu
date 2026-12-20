@@ -1,4 +1,4 @@
-# SARV MANGAL (सर्व मंगल)
+# SERV MANGAL (सर्व मंगल)
 
 > **सर्व मंगल मांगल्ये शिवे सर्वार्थ साधिके। शरण्ये त्र्यम्बके गौरि नारायणि नमोऽस्तु ते॥**  
 > *Sacred Vedic Rituals, Astrological Guidance & Verified Pandit Services Platform*
@@ -14,7 +14,7 @@
 
 ## 1. Project Overview
 
-**SARV MANGAL** is a comprehensive, production-grade spiritual technology platform providing on-demand Vedic rituals, verified pandit proximity dispatch, handmade astrological Kundli generation, online video consultations, recurring pooja subscriptions, and sacred samagri e-commerce.
+**SERV MANGAL** is a comprehensive, production-grade spiritual technology platform providing on-demand Vedic rituals, verified pandit proximity dispatch, handmade astrological Kundli generation, online video consultations, recurring pooja subscriptions, and sacred samagri e-commerce.
 
 The ecosystem comprises three primary applications:
 1. **Flutter Mobile Application (`frontend/pandit_ssetu`)**: Native Android & iOS client for Devotees (Yajmans) and Pandits, featuring live telemetry, booking dispatch, and video verification.
@@ -101,7 +101,7 @@ sarv-mangal/
 │   ├── pubspec.yaml                    # Flutter dependencies & declared assets
 │   ├── lib/
 │   │   ├── main.dart                   # Application entrypoint & GoRouter configuration
-│   │   ├── branding.dart               # Official SARV MANGAL brand constants
+│   │   ├── branding.dart               # Official SERV MANGAL brand constants
 │   │   ├── user_data.dart              # Devotee & Pandit persistent state models
 │   │   ├── screens/                    # Mobile screens (Booking, Telemetry, Onboarding)
 │   │   ├── services/                   # ApiService, SocketService, LocationService
@@ -176,7 +176,7 @@ npm install
 # Configure environment variables
 cp .env.example .env
 # Edit .env with your local PostgreSQL and Redis credentials
-
+ 
 # Run database schema migrations
 npm run db:push
 

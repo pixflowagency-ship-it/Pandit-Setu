@@ -14,7 +14,7 @@ void main() {
     await tester.pump();
 
     // Verify title
-    expect(find.text('SARV MANGAL Admin Desk'), findsOneWidget);
+    expect(find.text('SERV MANGAL Admin Desk'), findsOneWidget);
 
     // Verify Tab headers
     expect(find.text('Overview'), findsOneWidget);

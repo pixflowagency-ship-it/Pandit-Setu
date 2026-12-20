@@ -69,9 +69,10 @@ class _YajmanOtpScreenState extends State<YajmanOtpScreen> {
     _focusNodes[0].requestFocus();
 
     try {
-
-      final res = await ApiService.sendOtp(UserData.phone);
+      final res = await ApiService.sendOtp(UserData.phone, role: 'YAJMAN');
       final mockOtp = res['data']?['mockOtp'];
+      final challengeId = (res['data']?['challengeId'] ?? res['challengeId'])?.toString() ?? '';
+      UserData.activeChallengeId = challengeId;
       if (mockOtp != null) {
         debugPrint('\n==============================================');
         debugPrint('  🔑 RESENT DEV MODE OTP CODE: $mockOtp');
@@ -136,9 +137,21 @@ class _YajmanOtpScreenState extends State<YajmanOtpScreen> {
     });
 
     try {
+      final response = await ApiService.verifyOtp(
+        UserData.phone,
+        otp,
+        UserData.name,
+        role: 'YAJMAN',
+        challengeId: UserData.activeChallengeId,
+      );
+      if (response == null || response['success'] != true || response['data']?['token'] == null) {
+        final serverMsg = response?['error']?['message'] ?? 'Invalid OTP code. Please try again.';
+        throw Exception(serverMsg);
+      }
 
-      final response = await ApiService.verifyOtp(UserData.phone, otp, UserData.name);
-      final Map<String, dynamic> user = (response != null && response['data'] != null && response['data']['user'] != null)
+      // Successful verification: clear active challenge
+      UserData.activeChallengeId = '';
+      final Map<String, dynamic> user = (response['data'] != null && response['data']['user'] != null)
           ? Map<String, dynamic>.from(response['data']['user'])
           : {};
       
@@ -274,7 +287,7 @@ class _YajmanOtpScreenState extends State<YajmanOtpScreen> {
                                     ),
                                     const SizedBox(width: 8),
                                     Text(
-                                      'SARV MANGAL',
+                                      'SERV MANGAL',
                                       style: GoogleFonts.lato(
                                         fontSize: 20,
                                         fontWeight: FontWeight.bold,

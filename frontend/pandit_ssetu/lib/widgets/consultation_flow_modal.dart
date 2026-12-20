@@ -47,28 +47,28 @@ class _ConsultationFlowModalState extends State<ConsultationFlowModal> {
 
   final List<Map<String, dynamic>> _sarvMangalOffices = [
     {
-      'name': 'SARV MANGAL Central Kendra - Ujjain',
+      'name': 'SERV MANGAL Central Kendra - Ujjain',
       'address': 'Plot 14, Mahakal Temple Marg, Near Ved Shala, Ujjain, MP - 456006',
       'distance': '0.8 km away',
       'hours': '08:00 AM - 08:00 PM',
       'phone': '+91 734 2551234',
     },
     {
-      'name': 'SARV MANGAL Vedic Bhavan - Mumbai',
+      'name': 'SERV MANGAL Vedic Bhavan - Mumbai',
       'address': 'Shop 4-5, Near Siddhivinayak Temple, SK Bole Marg, Dadar West, Mumbai - 400028',
       'distance': '2.4 km away',
       'hours': '09:00 AM - 08:30 PM',
       'phone': '+91 22 24305678',
     },
     {
-      'name': 'SARV MANGAL Kashi Kendra - Varanasi',
+      'name': 'SERV MANGAL Kashi Kendra - Varanasi',
       'address': 'Kashi Vishwanath Corridor Road, Godowlia, Varanasi, UP - 221001',
       'distance': '1.5 km away',
       'hours': '07:30 AM - 09:00 PM',
       'phone': '+91 542 2398765',
     },
     {
-      'name': 'SARV MANGAL Delhi Dham - New Delhi',
+      'name': 'SERV MANGAL Delhi Dham - New Delhi',
       'address': 'B-12, Inner Circle, Connaught Place, New Delhi - 110001',
       'distance': '3.2 km away',
       'hours': '09:30 AM - 07:30 PM',
@@ -298,7 +298,7 @@ class _ConsultationFlowModalState extends State<ConsultationFlowModal> {
 
   Widget _buildHeader(bool isHindi) {
     String title = isHindi ? 'ज्योतिष एवं वैदिक परामर्श' : 'Vedic Consultation';
-    String subtitle = 'SARV MANGAL • सर्व मंगल';
+    String subtitle = 'SERV MANGAL • सर्व मंगल';
 
     if (_currentView == 1) {
       title = isHindi ? 'ऑनलाइन परामर्श (Online)' : 'Online Consultation';
@@ -577,7 +577,7 @@ class _ConsultationFlowModalState extends State<ConsultationFlowModal> {
                       Text(
                         isHindi
                             ? 'सर्वमंगल कार्यालय में या आपके स्थान पर • समय एवं तारीख चयन'
-                            : 'At SARV MANGAL Office or At Your Place • Date & Time Selection',
+                            : 'At SERV MANGAL Office or At Your Place • Date & Time Selection',
                         style: GoogleFonts.lato(
                           fontSize: 12,
                           color: const Color(0xFF6B5B52),
@@ -610,7 +610,7 @@ class _ConsultationFlowModalState extends State<ConsultationFlowModal> {
               const SizedBox(height: 8),
               _buildFeatureBullet(Icons.lock_outline, 'Strict Confidentiality & 1-on-1 Personalized Remedies'),
               const SizedBox(height: 8),
-              _buildFeatureBullet(Icons.admin_panel_settings, 'Pandit directly assigned from SARV MANGAL Admin Panel'),
+              _buildFeatureBullet(Icons.admin_panel_settings, 'Pandit directly assigned from SERV MANGAL Admin Panel'),
             ],
           ),
         ),
@@ -1151,7 +1151,7 @@ class _ConsultationFlowModalState extends State<ConsultationFlowModal> {
 
         const SizedBox(height: 20),
 
-        // 3. Place Selection: At SARV MANGAL Office vs At Your Place
+        // 3. Place Selection: At SERV MANGAL Office vs At Your Place
         Text(
           isHindi ? '3. परामर्श का स्थान चुनें' : '3. Choose Place for Consultation',
           style: GoogleFonts.lato(fontSize: 14, fontWeight: FontWeight.bold, color: const Color(0xFF3D2200)),
@@ -1177,7 +1177,7 @@ class _ConsultationFlowModalState extends State<ConsultationFlowModal> {
                       const Icon(Icons.apartment, color: Color(0xFFE65100), size: 26),
                       const SizedBox(height: 6),
                       Text(
-                        'At SARV MANGAL Office',
+                        'At SERV MANGAL Office',
                         textAlign: TextAlign.center,
                         style: GoogleFonts.lato(
                           fontWeight: FontWeight.bold,
@@ -1237,12 +1237,12 @@ class _ConsultationFlowModalState extends State<ConsultationFlowModal> {
 
         // Dynamic Sub-sections based on Place Selection
         if (_offlinePlaceChoice == 'office') ...[
-          // LIST OF NEAREST SARV MANGAL OFFICES
+          // LIST OF NEAREST SERV MANGAL OFFICES
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                isHindi ? 'निकटतम सर्वमंगल कार्यालय' : 'Nearest SARV MANGAL Offices',
+                isHindi ? 'निकटतम सर्वमंगल कार्यालय' : 'Nearest SERV MANGAL Offices',
                 style: GoogleFonts.lato(fontSize: 13, fontWeight: FontWeight.bold, color: const Color(0xFFE65100)),
               ),
               Text(
@@ -1581,7 +1581,7 @@ class _ConsultationFlowModalState extends State<ConsultationFlowModal> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'SARV MANGAL Central Coordination Helpline',
+                'SERV MANGAL Central Coordination Helpline',
                 style: GoogleFonts.lato(fontWeight: FontWeight.bold, fontSize: 13, color: const Color(0xFF3D2200)),
               ),
               const SizedBox(height: 6),
@@ -1682,7 +1682,7 @@ class _ConsultationFlowModalState extends State<ConsultationFlowModal> {
               ),
               _buildDetailRow(
                 'Venue Mode',
-                isOffice ? '🏢 At SARV MANGAL Office' : '🏡 At Your Place (Doorstep)',
+                isOffice ? '🏢 At SERV MANGAL Office' : '🏡 At Your Place (Doorstep)',
               ),
               if (isOffice) ...[
                 _buildDetailRow('Selected Kendra', office['name']!),

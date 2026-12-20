@@ -9,6 +9,7 @@ import { productOrders, productOrderItems } from "./product_orders.js";
 import { products } from "./products.js";
 import { consultations } from "./consultations.js";
 import { kundliOrders } from "./kundli_orders.js";
+import { userFavorites } from "./favorites.js";
 
 export const bookingsRelations = relations(bookings, ({ one, many }) => ({
   yajman: one(users, {
@@ -40,6 +41,7 @@ export const usersRelations = relations(users, ({ many, one }) => ({
   productOrders: many(productOrders),
   consultations: many(consultations),
   kundliOrders: many(kundliOrders),
+  favorites: many(userFavorites),
 }));
 
 export const panditsRelations = relations(pandits, ({ one, many }) => ({
@@ -51,6 +53,18 @@ export const panditsRelations = relations(pandits, ({ one, many }) => ({
   mantraRecordings: many(panditMantraRecordings),
   assignedConsultations: many(consultations),
   assignedKundliOrders: many(kundliOrders),
+  favoritedBy: many(userFavorites),
+}));
+
+export const userFavoritesRelations = relations(userFavorites, ({ one }) => ({
+  user: one(users, {
+    fields: [userFavorites.userId],
+    references: [users.id],
+  }),
+  pandit: one(pandits, {
+    fields: [userFavorites.panditId],
+    references: [pandits.id],
+  }),
 }));
 
 export const panditMantraRecordingsRelations = relations(panditMantraRecordings, ({ one }) => ({

@@ -5,7 +5,7 @@ import '../../theme/app_typography.dart';
 
 enum SarvButtonVariant { primary, secondary, outlined, destructive }
 
-/// Standardized action button for SARV MANGAL
+/// Standardized action button for SERV MANGAL
 class SarvButton extends StatelessWidget {
   final String label;
   final VoidCallback? onPressed;

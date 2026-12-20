@@ -135,7 +135,7 @@ function recordCustomStep(
 
 async function runSmokeTests() {
   console.log("================================================================================");
-  console.log("SARV MANGAL (सर्व मंगल) — Staging Smoke & Security Verification Suite (P10)");
+  console.log("SERV MANGAL (सर्व मंगल) — Staging Smoke & Security Verification Suite (P10)");
   console.log(`Target URL: ${BASE_URL}`);
   console.log(`Timestamp:  ${new Date().toISOString()}`);
   console.log("================================================================================\n");
@@ -146,8 +146,8 @@ async function runSmokeTests() {
     // 1. Root Welcome & Brand Integrity
     console.log("[01] Root Welcome & Brand Integrity...");
     const rootRes = await runStep("Root Welcome & Brand Integrity", "FUNCTIONAL", "/", "GET", 200);
-    if (rootRes.json?.brand !== "SARV MANGAL") {
-      console.warn("     Notice: Root response missing official SARV MANGAL brand header.");
+    if (rootRes.json?.brand !== "SERV MANGAL") {
+      console.warn("     Notice: Root response missing official SERV MANGAL brand header.");
     }
 
     // 2. Health Liveness Probe & Correlation ID

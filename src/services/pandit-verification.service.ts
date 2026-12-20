@@ -540,7 +540,7 @@ export async function scheduleVideoVerification(
     providerConfigured,
     instructions: providerConfigured
       ? "Please be ready 5 minutes before scheduled time with original documents in a well-lit room."
-      : "Your video verification slot has been booked. Live video SDK configuration is pending server credentials. A Sarv Mangal Acharya Coordinator will reach out via verified video bridge.",
+      : "Your video verification slot has been booked. Live video SDK configuration is pending server credentials. A SERV MANGAL Acharya Coordinator will reach out via verified video bridge.",
   };
 }
 

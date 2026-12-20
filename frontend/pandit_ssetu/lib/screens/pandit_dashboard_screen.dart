@@ -744,7 +744,7 @@ class _PanditDashboardScreenState extends State<PanditDashboardScreen>
       final options = {
         'key': razorpayKey,
         'amount': amount,
-        'name': 'SARV MANGAL',
+        'name': 'SERV MANGAL',
         'description': 'Sacred Ritual Dakshina',
         'order_id': orderId,
         'timeout': 180,
@@ -1088,7 +1088,7 @@ class _PanditDashboardScreenState extends State<PanditDashboardScreen>
                                 Text('Pandit Support',
                                     style: GoogleFonts.lato(fontSize: 22, fontWeight: FontWeight.bold, color: const Color(0xFF3D2200))),
                                 const SizedBox(height: 8),
-                                Text('Call us at 1800-PANDIT-SETU',
+                                Text('Call us at 1800-SERV-MANGAL',
                                     style: GoogleFonts.lato(fontSize: 16, color: const Color(0xFF8C7355))),
                               ],
                             ),

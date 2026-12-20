@@ -109,7 +109,7 @@ vi.mock("../services/socket.service.js", () => {
   };
 });
 
-describe("SARV MANGAL Phase P3: Handmade Kundli Orders API", () => {
+describe("SERV MANGAL Phase P3: Handmade Kundli Orders API", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     process.env.RAZORPAY_KEY_ID = "rzp_test_key_123";

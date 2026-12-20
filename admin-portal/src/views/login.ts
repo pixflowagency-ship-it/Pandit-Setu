@@ -7,7 +7,7 @@ export function renderLoginView(container: HTMLElement, onLoginSuccess: () => vo
       <div class="login-card">
         <div class="brand-badge">
           <span>🚩</span>
-          <span>SARV MANGAL CENTRAL DESK</span>
+          <span>SERV MANGAL CENTRAL DESK</span>
         </div>
         <h1 class="login-title">Administrator Sign In</h1>
         <p class="login-shloka">सर्व मंगल मांगल्ये शिवे सर्वार्थ साधिके</p>

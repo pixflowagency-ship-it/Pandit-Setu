@@ -1037,7 +1037,7 @@ class _PanditOnboardingScreenState extends State<PanditOnboardingScreen> {
               style: GoogleFonts.lato(fontSize: 18, fontWeight: FontWeight.bold, color: const Color(0xFF3D2200)),
             ),
             content: Text(
-              'Your video recitation of "${_selectedMantra!['title']}" has been uploaded securely to the SARV MANGAL Verification Desk. An authorized administrator will review your recitation and facial posture.',
+              'Your video recitation of "${_selectedMantra!['title']}" has been uploaded securely to the SERV MANGAL Verification Desk. An authorized administrator will review your recitation and facial posture.',
               style: GoogleFonts.lato(color: const Color(0xFF5D4037)),
             ),
             actions: [
@@ -1118,7 +1118,7 @@ class _PanditOnboardingScreenState extends State<PanditOnboardingScreen> {
                     ),
                     const SizedBox(height: 3),
                     Text(
-                      'Choose a mantra from the approved list, record yourself reciting it clearly, and submit your video for verification by the SARV MANGAL Admin Team.',
+                      'Choose a mantra from the approved list, record yourself reciting it clearly, and submit your video for verification by the SERV MANGAL Admin Team.',
                       style: GoogleFonts.lato(fontSize: 12, color: const Color(0xFF8C7355), height: 1.35),
                     ),
                   ],
@@ -1217,12 +1217,12 @@ class _PanditOnboardingScreenState extends State<PanditOnboardingScreen> {
   Widget _buildSubmittedMantraStatus(Map<String, dynamic> rec, String status) {
     Color badgeColor = const Color(0xFFF18C16);
     String statusTitle = 'Video Submitted — Awaiting Review';
-    String statusDesc = 'Your verification video reciting "${rec['mantraTitle']}" has been uploaded to the SARV MANGAL Verification Desk. An authorized administrator evaluates facial posture, Vedic meter, and Sandhi pronunciation.';
+    String statusDesc = 'Your verification video reciting "${rec['mantraTitle']}" has been uploaded to the SERV MANGAL Verification Desk. An authorized administrator evaluates facial posture, Vedic meter, and Sandhi pronunciation.';
 
     if (status == 'APPROVED') {
       badgeColor = const Color(0xFF27AE60);
       statusTitle = 'Mantra Verification Approved';
-      statusDesc = 'Your Vedic recitation video has been verified and approved by the SARV MANGAL verification panel.';
+      statusDesc = 'Your Vedic recitation video has been verified and approved by the SERV MANGAL verification panel.';
     } else if (status == 'RESUBMISSION_REQUIRED') {
       badgeColor = const Color(0xFFE65100);
       statusTitle = 'Replacement Recording Requested';

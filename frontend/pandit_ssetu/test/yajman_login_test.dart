@@ -12,11 +12,11 @@ void main() {
   }
 
   group('YajmanLoginScreen Widget Tests', () {
-    testWidgets('1. Renders SARV MANGAL branding, phone field, and Send OTP button', (tester) async {
+    testWidgets('1. Renders SERV MANGAL branding, phone field, and Send OTP button', (tester) async {
       await tester.pumpWidget(createTestWidget());
       await tester.pumpAndSettle();
 
-      expect(find.text('SARV MANGAL'), findsOneWidget);
+      expect(find.text('SERV MANGAL'), findsOneWidget);
       expect(find.text('Yajman Devotee Login'), findsOneWidget);
       expect(find.text('+91'), findsOneWidget);
       expect(find.text('Send OTP'), findsOneWidget);

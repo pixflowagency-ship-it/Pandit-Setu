@@ -1,5 +1,5 @@
 # ==============================================================================
-# SARV MANGAL Backend — Production & Staging Multi-Stage Dockerfile
+# SERV MANGAL Backend — Production & Staging Multi-Stage Dockerfile
 # ==============================================================================
 
 # Stage 1: Build TypeScript application

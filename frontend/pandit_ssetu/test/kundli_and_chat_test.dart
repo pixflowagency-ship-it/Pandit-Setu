@@ -15,7 +15,7 @@ void main() {
       );
     }
 
-    testWidgets('1. Renders HandmadeKundliOrderModal with SARV MANGAL branding and form fields', (tester) async {
+    testWidgets('1. Renders HandmadeKundliOrderModal with SERV MANGAL branding and form fields', (tester) async {
       tester.view.physicalSize = const Size(800, 1600);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() {
@@ -26,7 +26,7 @@ void main() {
       await tester.pumpWidget(buildKundliModal());
       await tester.pumpAndSettle();
 
-      expect(find.textContaining('SARV MANGAL'), findsOneWidget);
+      expect(find.textContaining('SERV MANGAL'), findsOneWidget);
       expect(find.textContaining('Handmade Kundali Details'), findsOneWidget);
       expect(find.textContaining('TRADITIONAL'), findsOneWidget);
 
@@ -78,7 +78,7 @@ void main() {
 
       expect(find.text('Vedic Guidance Assistant'), findsOneWidget);
       expect(find.text('AUTOMATED'), findsOneWidget);
-      expect(find.textContaining('SARV MANGAL Vedic Guidance Guide'), findsOneWidget);
+      expect(find.textContaining('SERV MANGAL Vedic Guidance Guide'), findsOneWidget);
     });
 
     testWidgets('2. Provides automated guidance on marriage topic without crashing', (tester) async {

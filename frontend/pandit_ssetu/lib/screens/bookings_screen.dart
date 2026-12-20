@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:go_router/go_router.dart';
 import '../services/api_service.dart';
+import '../services/language_service.dart';
 
 class BookingsScreen extends StatefulWidget {
   const BookingsScreen({super.key});
@@ -24,6 +25,11 @@ class _BookingsScreenState extends State<BookingsScreen>
     _tabController = TabController(length: 2, vsync: this);
     _fetchBookings();
     _startTimer();
+    languageService.addListener(_onLangChange);
+  }
+
+  void _onLangChange() {
+    if (mounted) setState(() {});
   }
 
   void _startTimer() {
@@ -47,6 +53,7 @@ class _BookingsScreenState extends State<BookingsScreen>
 
   @override
   void dispose() {
+    languageService.removeListener(_onLangChange);
     _timer?.cancel();
     _tabController.dispose();
     super.dispose();
@@ -61,10 +68,16 @@ class _BookingsScreenState extends State<BookingsScreen>
         elevation: 0,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back, color: Color(0xFF1F2937)),
-          onPressed: () => context.go('/home'),
+          onPressed: () {
+            if (context.canPop()) {
+              context.pop();
+            } else {
+              context.go('/profile');
+            }
+          },
         ),
         title: Text(
-          'My Booked Rituals',
+          languageService.isHindi ? 'मेरी बुकिंग्स' : 'My Booked Rituals',
           style: GoogleFonts.lato(
             fontSize: 20,
             fontWeight: FontWeight.bold,
@@ -77,9 +90,9 @@ class _BookingsScreenState extends State<BookingsScreen>
           labelColor: const Color(0xFFD97706),
           unselectedLabelColor: const Color(0xFF6B5B52),
           labelStyle: GoogleFonts.lato(fontWeight: FontWeight.bold, fontSize: 14),
-          tabs: const [
-            Tab(text: 'Upcoming Rituals'),
-            Tab(text: 'Completed Rites'),
+          tabs: [
+            Tab(text: languageService.isHindi ? 'आगामी अनुष्ठान' : 'Upcoming Rituals'),
+            Tab(text: languageService.isHindi ? 'पूर्ण अनुष्ठान' : 'Completed Rites'),
           ],
         ),
       ),
@@ -93,7 +106,9 @@ class _BookingsScreenState extends State<BookingsScreen>
                 children: [
                   _buildBookingsList(
                     _userBookings
-                        .where((b) => b['status'] != 'COMPLETED')
+                        .where((b) =>
+                            b['status'] != 'COMPLETED' &&
+                            b['status'] != 'CANCELLED')
                         .toList(),
                     isUpcoming: true,
                   ),
@@ -131,8 +146,12 @@ class _BookingsScreenState extends State<BookingsScreen>
             const SizedBox(height: 16),
             Text(
               isUpcoming
-                  ? 'No Upcoming Bookings'
-                  : 'No Completed Bookings Yet',
+                  ? (languageService.isHindi
+                      ? 'अभी तक कोई बुकिंग नहीं है'
+                      : 'No Upcoming Bookings')
+                  : (languageService.isHindi
+                      ? 'अभी तक कोई पूर्ण अनुष्ठान नहीं'
+                      : 'No Completed Bookings Yet'),
               style: GoogleFonts.lato(
                 fontSize: 18,
                 fontWeight: FontWeight.bold,
@@ -142,8 +161,12 @@ class _BookingsScreenState extends State<BookingsScreen>
             const SizedBox(height: 6),
             Text(
               isUpcoming
-                  ? 'Explore rituals and book certified Vedic pandits.'
-                  : 'Your past completed rituals will appear here.',
+                  ? (languageService.isHindi
+                      ? 'वैदिक अनुष्ठानों का अन्वेषण करें और प्रमाणित पंडित बुक करें।'
+                      : 'Explore rituals and book certified Vedic pandits.')
+                  : (languageService.isHindi
+                      ? 'आपके पूर्ण किए गए अनुष्ठान यहां दिखाई देंगे।'
+                      : 'Your past completed rituals will appear here.'),
               textAlign: TextAlign.center,
               style: GoogleFonts.lato(
                 fontSize: 13,

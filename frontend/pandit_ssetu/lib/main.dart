@@ -26,9 +26,12 @@ import 'screens/pandit_onboarding_screen.dart';
 import 'screens/pandit_dashboard_screen.dart';
 import 'screens/cart_screen.dart';
 import 'screens/checkout_screen.dart';
+import 'screens/payments_screen.dart';
 import 'theme/app_theme.dart';
 import 'constants/branding.dart';
 import 'user_data.dart';
+import 'services/app_config_service.dart';
+import 'services/language_service.dart';
 
 final _router = GoRouter(
   initialLocation: '/',
@@ -174,12 +177,18 @@ final _router = GoRouter(
       path: '/nearest-temple',
       builder: (context, state) => const NearestTempleScreen(),
     ),
+    GoRoute(
+      path: '/payments',
+      builder: (context, state) => const PaymentsScreen(),
+    ),
   ],
 );
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await UserData.loadFromPrefs();
+  await languageService.loadFromPrefs();
+  await appConfigService.initialize();
   runApp(const PanditSetuApp());
 }
 

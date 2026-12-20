@@ -1,14 +1,11 @@
-import { drizzle } from "drizzle-orm/postgres-js";
-import postgres from "postgres";
+import { drizzle } from "drizzle-orm/node-postgres";
+import { pool } from "../config/db.js";
 import * as schema from "./schema/index.js";
 
-const connectionString = process.env.DATABASE_URL;
+export const db = drizzle(pool, { schema });
 
-if (!connectionString) {
-  throw new Error("DATABASE_URL environment variable is not set");
+export async function closeDrizzleClient(): Promise<void> {
+  // No separate client; pool will be closed elsewhere.
 }
-
-const client = postgres(connectionString);
-export const db = drizzle(client, { schema });
 
 export * from "./schema/index.js";

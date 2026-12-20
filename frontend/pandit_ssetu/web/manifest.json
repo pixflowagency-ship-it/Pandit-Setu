@@ -1,11 +1,11 @@
 {
-    "name": "pandit_ssetu",
-    "short_name": "pandit_ssetu",
+    "name": "SERV MANGAL",
+    "short_name": "SERV MANGAL",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
     "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "description": "SERV MANGAL - Vedic Pooja & Purohit Platform",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

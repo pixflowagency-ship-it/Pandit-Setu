@@ -1,4 +1,4 @@
-ALTER TABLE "pandits" ALTER COLUMN "verification_method" SET DEFAULT 'MANTRA_VIDEO';
+ ALTER TABLE "pandits" ALTER COLUMN "verification_method" SET DEFAULT 'MANTRA_VIDEO';
 UPDATE "pandits" SET "verification_method" = 'MANTRA_VIDEO' WHERE "verification_method" = 'VIDEO_CALL';
 
 CREATE TABLE IF NOT EXISTS "approved_mantras" (

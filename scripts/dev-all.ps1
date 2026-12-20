@@ -1,5 +1,5 @@
 # ==============================================================================
-# SARV MANGAL - Full Stack Development Runner (Backend + Admin + App)
+# SERV MANGAL - Full Stack Development Runner (Backend + Admin + App)
 # ==============================================================================
 param(
     [ValidateSet("emulator", "lan", "phone", "usb", "web", "windows")]
@@ -21,7 +21,7 @@ $AdminDir = Join-Path $RepoRoot "admin-portal"
 # Load shared automation functions
 . (Join-Path $ScriptDir "common.ps1")
 
-Write-Header "SARV MANGAL - Full Stack Development Environment"
+Write-Header "SERV MANGAL - Full Stack Development Environment"
 
 $backendProcess = $null
 $adminProcess = $null

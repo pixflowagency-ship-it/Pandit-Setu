@@ -141,7 +141,7 @@ describe("Phase P7: Dedicated Admin Authentication & RBAC Guards", () => {
       mockFindFirst.mockResolvedValueOnce({
         id: "admin-uuid-1234",
         phone: "+919999900000",
-        name: "SARV MANGAL Admin Desk",
+        name: "SERV MANGAL Admin Desk",
         email: "admin@sarvmangal.app",
         role: "ADMIN",
         passwordHash: hash,
@@ -158,7 +158,7 @@ describe("Phase P7: Dedicated Admin Authentication & RBAC Guards", () => {
       expect(res.body.data.user).toEqual({
         id: "admin-uuid-1234",
         email: "admin@sarvmangal.app",
-        name: "SARV MANGAL Admin Desk",
+        name: "SERV MANGAL Admin Desk",
         role: "ADMIN",
       });
     });
@@ -192,7 +192,7 @@ describe("Phase P7: Dedicated Admin Authentication & RBAC Guards", () => {
     it("200 – returns profile for authenticated admin", async () => {
       mockFindFirst.mockResolvedValueOnce({
         id: "admin-user-id",
-        name: "SARV MANGAL Admin Desk",
+        name: "SERV MANGAL Admin Desk",
         email: "admin@sarvmangal.app",
         phone: "+919999900000",
         role: "ADMIN",

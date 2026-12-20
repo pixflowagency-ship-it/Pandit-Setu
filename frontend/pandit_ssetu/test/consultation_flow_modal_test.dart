@@ -47,8 +47,8 @@ void main() {
       expect(find.byType(DropdownButtonFormField<String>), findsWidgets);
       expect(find.text('11:30 AM'), findsOneWidget);
 
-      // Verify header subtitle uses exact SARV MANGAL branding
-      expect(find.textContaining('SARV MANGAL'), findsWidgets);
+      // Verify header subtitle uses exact SERV MANGAL branding
+      expect(find.textContaining('SERV MANGAL'), findsWidgets);
     });
 
     testWidgets('3. Offline consultation view mounts and shows safe time slot selection without crash', (tester) async {

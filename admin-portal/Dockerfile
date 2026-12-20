@@ -1,5 +1,5 @@
 # ==============================================================================
-# SARV MANGAL Dedicated Admin Web Portal — Multi-Stage Dockerfile
+# SERV MANGAL Dedicated Admin Web Portal — Multi-Stage Dockerfile
 # ==============================================================================
 
 FROM node:20-alpine AS builder

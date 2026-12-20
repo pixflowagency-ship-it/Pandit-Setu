@@ -1,7 +1,21 @@
 import type { RequestHandler } from "express";
 import { sendSuccess } from "../utils/response.js";
 import { AppError } from "../utils/api-error.js";
-import { createRazorpayOrder, verifyPaymentSignature, handleWebhookEvent } from "../services/payments.service.js";
+import {
+  createRazorpayOrder,
+  verifyPaymentSignature,
+  handleWebhookEvent,
+  getUserTransactions,
+} from "../services/payments.service.js";
+
+export const getMyTransactionsHandler: RequestHandler = async (req, res) => {
+  if (!req.user) {
+    throw new AppError(401, "UNAUTHORIZED", "Authentication required");
+  }
+
+  const transactions = await getUserTransactions(req.user.id);
+  sendSuccess(res, { items: transactions, transactions });
+};
 
 export const createOrderHandler: RequestHandler = async (req, res) => {
   if (!req.user) {

@@ -806,7 +806,7 @@ class _LivePoojaTrackingScreenState extends State<LivePoojaTrackingScreen> {
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
                   content: Text(
-                    'Opening SARV MANGAL Support Chat...',
+                    'Opening SERV MANGAL Support Chat...',
                     style: GoogleFonts.lato(),
                   ),
                   backgroundColor: const Color(0xFFD97706),

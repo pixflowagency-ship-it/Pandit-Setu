@@ -4,6 +4,7 @@ dotenv.config();
 import app from "./app.js";
 import { env } from "./config/env.js";
 import pool, { testDbConnection } from "./config/db.js";
+import { closeDrizzleClient } from "./db/index.js";
 import { closeRedis } from "./config/redis.js";
 import { logger } from "./utils/logger.js";
 
@@ -20,7 +21,7 @@ async function startServer() {
 
   const host = process.env.HOST || "0.0.0.0";
   const server = httpServer.listen(env.port, host, () => {
-    logger.info(`SARV MANGAL API running on http://${host === "0.0.0.0" ? "localhost" : host}:${env.port}`);
+    logger.info(`SERV MANGAL API running on http://${host === "0.0.0.0" ? "localhost" : host}:${env.port}`);
   });
 
   let isShuttingDown = false;
@@ -52,9 +53,10 @@ async function startServer() {
       await closeRedis();
       logger.info("Redis connection closed.");
 
-      // 4. Close Postgres pool
+      // 4. Close Postgres pools
       await pool.end();
-      logger.info("Database pool closed.");
+      await closeDrizzleClient();
+      logger.info("Database pools closed.");
 
       logger.info("Graceful shutdown completed successfully.");
       process.exit(0);

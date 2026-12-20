@@ -1,11 +1,29 @@
 import { Router } from "express";
 import { verifyToken } from "../middleware/verify-token.js";
 import { asyncHandler, validateBody } from "../middleware/async-handler.js";
-import { createOrderHandler, verifyPaymentHandler } from "../controllers/payments.controller.js";
+import {
+  createOrderHandler,
+  verifyPaymentHandler,
+  getMyTransactionsHandler,
+} from "../controllers/payments.controller.js";
 import { createOrderSchema, verifyPaymentSchema } from "../validators/payments.validator.js";
-import { strictLimiter } from "../middleware/rate-limit.js";
+import { strictLimiter, apiLimiter } from "../middleware/rate-limit.js";
 
 const paymentsRouter = Router();
+
+paymentsRouter.get(
+  "/my-transactions",
+  apiLimiter,
+  verifyToken,
+  asyncHandler(getMyTransactionsHandler)
+);
+
+paymentsRouter.get(
+  "/history",
+  apiLimiter,
+  verifyToken,
+  asyncHandler(getMyTransactionsHandler)
+);
 
 paymentsRouter.post(
   "/create-order",

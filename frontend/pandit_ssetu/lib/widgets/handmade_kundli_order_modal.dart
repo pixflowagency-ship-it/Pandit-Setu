@@ -141,7 +141,7 @@ class _HandmadeKundliOrderModalState extends State<HandmadeKundliOrderModal> {
                         ],
                       ),
                       Text(
-                        'SARV MANGAL • सर्व मंगल',
+                        'SERV MANGAL • सर्व मंगल',
                         style: GoogleFonts.lato(
                           fontSize: 11,
                           color: const Color(0xFF8A7060),
@@ -723,7 +723,7 @@ class _HandmadeKundliOrderModalState extends State<HandmadeKundliOrderModal> {
                     Text(
                       isHindi
                           ? 'हस्तलिखित जन्मपत्री हेतु स्वचालित भुगतान गेटवे एवं वरिष्ठ ज्योतिषाचार्य आवंटन प्रणाली वर्तमान में बैकएंड एकीकरण के अधीन है। ऑनलाइन चेकआउट अभी उपलब्ध नहीं है। व्यक्तिगत हस्तलिखित जन्मपत्री तैयार करवाने हेतु कृपया सारव मंगल मंदिर डेस्क से संपर्क करें।'
-                          : 'Automated payment processing and senior astrologer allotment for physical handwritten Janam Patri are currently undergoing backend integration. Online orders are not accepted at this time. Please visit or contact the SARV MANGAL central temple desk for manual preparation.',
+                          : 'Automated payment processing and senior astrologer allotment for physical handwritten Janam Patri are currently undergoing backend integration. Online orders are not accepted at this time. Please visit or contact the SERV MANGAL central temple desk for manual preparation.',
                       style: GoogleFonts.lato(fontSize: 12, color: const Color(0xFF78350F), height: 1.4),
                     ),
                   ],
@@ -852,7 +852,7 @@ class _HandmadeKundliOrderModalState extends State<HandmadeKundliOrderModal> {
         Text(
           isHindi
               ? 'आपका अनुरोध डेटाबेस में सुरक्षित दर्ज हो चुका है। वरिष्ठ ज्योतिषाचार्यों द्वारा जन्म विवरण की समीक्षा की जाएगी।'
-              : 'Your request is recorded in the SARV MANGAL database. Senior Vedic Acharyas will review the birth chart calculations.',
+              : 'Your request is recorded in the SERV MANGAL database. Senior Vedic Acharyas will review the birth chart calculations.',
           textAlign: TextAlign.center,
           style: GoogleFonts.lato(fontSize: 13, color: const Color(0xFF6B5B52)),
         ),

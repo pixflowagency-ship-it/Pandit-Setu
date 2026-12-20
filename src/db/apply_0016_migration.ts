@@ -5,7 +5,7 @@ import pool from "../config/db.js";
 
 async function applyMigration0016() {
   console.log("==================================================");
-  console.log("SARV MANGAL — Executing Migration 0016 (Approved Mantras)");
+  console.log("SERV MANGAL — Executing Migration 0016 (Approved Mantras)");
   console.log("==================================================");
 
   const client = await pool.connect();

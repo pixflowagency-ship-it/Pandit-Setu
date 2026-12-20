@@ -31,7 +31,7 @@ export type ApiResponse<T> = ApiSuccessResponse<T> | ApiErrorResponse;
 export interface SendOtpResponse {
   message: string;
   expiresInSeconds: number;
-
+  challengeId?: string;
   mockOtp?: string;
 }
 

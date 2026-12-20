@@ -27,7 +27,7 @@ class _PanditChatModalState extends State<PanditChatModal> {
 
   final List<PanditChatMessage> _messages = [
     PanditChatMessage(
-      text: 'Hari Om 🙏 Welcome to the SARV MANGAL Vedic Guidance Guide. Select a topic or ask common questions regarding Marriage, Career, Health, or Muhurat remedies.',
+      text: 'Hari Om 🙏 Welcome to the SERV MANGAL Vedic Guidance Guide. Select a topic or ask common questions regarding Marriage, Career, Health, or Muhurat remedies.',
       isUser: false,
       time: 'Just now',
     ),

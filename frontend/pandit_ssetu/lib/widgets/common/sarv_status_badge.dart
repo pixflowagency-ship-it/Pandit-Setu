@@ -3,7 +3,7 @@ import '../../theme/app_colors.dart';
 import '../../theme/app_spacing.dart';
 import '../../theme/app_typography.dart';
 
-/// Semantic status badge for SARV MANGAL
+/// Semantic status badge for SERV MANGAL
 class SarvStatusBadge extends StatelessWidget {
   final String status;
 

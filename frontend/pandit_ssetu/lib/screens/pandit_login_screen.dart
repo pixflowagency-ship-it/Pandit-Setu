@@ -22,6 +22,8 @@ class _PanditLoginScreenState extends State<PanditLoginScreen> {
 
   bool _isOtpSent = false;
   bool _isLoading = false;
+  bool _isSubmittingOtp = false;
+  String? _challengeId;
   int _timerSeconds = 30;
   Timer? _timer;
 
@@ -51,6 +53,7 @@ class _PanditLoginScreenState extends State<PanditLoginScreen> {
   }
 
   Future<void> _sendOtp() async {
+    if (_isLoading) return;
     final rawPhone = _phoneController.text.trim();
     if (rawPhone.length < 10) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -69,8 +72,9 @@ class _PanditLoginScreenState extends State<PanditLoginScreen> {
     setState(() => _isLoading = true);
 
     try {
-      final res = await ApiService.sendOtp(rawPhone);
+      final res = await ApiService.sendOtp(rawPhone, role: 'PANDIT');
       if (mounted) {
+        _challengeId = (res['data']?['challengeId'] ?? res['challengeId'])?.toString();
         setState(() {
           _isLoading = false;
           _isOtpSent = true;
@@ -111,7 +115,20 @@ class _PanditLoginScreenState extends State<PanditLoginScreen> {
     }
   }
 
+  Future<void> _handleResendOtp() async {
+    if (_isLoading) return;
+    _challengeId = null;
+    for (var c in _otpControllers) {
+      c.clear();
+    }
+    if (_otpFocusNodes.isNotEmpty) {
+      _otpFocusNodes[0].requestFocus();
+    }
+    await _sendOtp();
+  }
+
   Future<void> _verifyOtp() async {
+    if (_isSubmittingOtp || _isLoading) return;
     final otp = _otpControllers.map((c) => c.text.trim()).join();
     if (otp.length < 6) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -127,19 +144,34 @@ class _PanditLoginScreenState extends State<PanditLoginScreen> {
       return;
     }
 
+    // Synchronously lock in-flight submission before any async gap
+    _isSubmittingOtp = true;
     setState(() => _isLoading = true);
 
     try {
       final rawPhone = _phoneController.text.trim();
-      final res = await ApiService.verifyOtp(rawPhone, otp, 'Vedic Acharya', role: 'PANDIT');
-      if (res == null || res['data'] == null || res['data']['token'] == null) {
-        throw Exception('Invalid OTP code. Please try again.');
+      final res = await ApiService.verifyOtp(
+        rawPhone,
+        otp,
+        'Vedic Acharya',
+        role: 'PANDIT',
+        challengeId: _challengeId,
+      );
+      if (res == null || res['success'] != true || res['data'] == null || res['data']['token'] == null) {
+        final serverMsg = res?['error']?['message'] ?? 'Invalid OTP code. Please try again.';
+        throw Exception(serverMsg);
       }
+
+      // Successful verification: clear challengeId
+      _challengeId = null;
 
       // Check if user is registered only as Yajman and needs to apply (Case A & E)
       if (res['data']?['requiresApplication'] == true) {
         if (mounted) {
-          setState(() => _isLoading = false);
+          setState(() {
+            _isLoading = false;
+            _isSubmittingOtp = false;
+          });
           _showApplyDialog();
         }
         return;
@@ -159,7 +191,10 @@ class _PanditLoginScreenState extends State<PanditLoginScreen> {
       final isApproved = status['verificationStatus'] == 'APPROVED' && status['canAccessDashboard'] == true;
 
       if (mounted) {
-        setState(() => _isLoading = false);
+        setState(() {
+          _isLoading = false;
+          _isSubmittingOtp = false;
+        });
         if (isApproved) {
           context.go('/pandit-dashboard');
         } else {
@@ -168,7 +203,6 @@ class _PanditLoginScreenState extends State<PanditLoginScreen> {
       }
     } catch (e) {
       if (mounted) {
-        setState(() => _isLoading = false);
         final cleanMsg = e.toString().replaceAll('Exception: ', '');
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -180,6 +214,15 @@ class _PanditLoginScreenState extends State<PanditLoginScreen> {
             behavior: SnackBarBehavior.floating,
           ),
         );
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+          _isSubmittingOtp = false;
+        });
+      } else {
+        _isSubmittingOtp = false;
       }
     }
   }
@@ -256,6 +299,10 @@ class _PanditLoginScreenState extends State<PanditLoginScreen> {
           icon: const Icon(Icons.arrow_back_ios_new, color: Color(0xFF3D2200)),
           onPressed: () {
             if (_isOtpSent) {
+              _timer?.cancel();
+              for (var c in _otpControllers) {
+                c.clear();
+              }
               setState(() => _isOtpSent = false);
             } else {
               context.go('/role-select');
@@ -263,7 +310,7 @@ class _PanditLoginScreenState extends State<PanditLoginScreen> {
           },
         ),
         title: Text(
-          'SARV MANGAL • Acharya Portal',
+          'SERV MANGAL • Acharya Portal',
           style: GoogleFonts.lato(
             fontSize: 18,
             fontWeight: FontWeight.bold,
@@ -325,7 +372,7 @@ class _PanditLoginScreenState extends State<PanditLoginScreen> {
               Text(
                 _isOtpSent
                     ? 'Enter 6-digit verification code sent to +91 ${_phoneController.text}'
-                    : 'Join SARV MANGAL Acharya Fleet to receive instant online & doorstep Pooja requests.',
+                    : 'Join SERV MANGAL Acharya Fleet to receive instant online & doorstep Pooja requests.',
                 textAlign: TextAlign.center,
                 style: GoogleFonts.lato(
                   fontSize: 14,
@@ -441,6 +488,7 @@ class _PanditLoginScreenState extends State<PanditLoginScreen> {
                         focusNode: _otpFocusNodes[index],
                         keyboardType: TextInputType.number,
                         textAlign: TextAlign.center,
+                        enabled: !_isLoading && !_isSubmittingOtp,
                         style: GoogleFonts.lato(
                           fontSize: 20,
                           fontWeight: FontWeight.bold,
@@ -465,13 +513,18 @@ class _PanditLoginScreenState extends State<PanditLoginScreen> {
                           ),
                         ),
                         onChanged: (value) {
-                          if (value.isNotEmpty && index < 5) {
-                            _otpFocusNodes[index + 1].requestFocus();
+                          if (value.isNotEmpty) {
+                            if (index < 5) {
+                              _otpFocusNodes[index + 1].requestFocus();
+                            } else {
+                              _otpFocusNodes[index].unfocus();
+                              final fullOtp = _otpControllers.map((c) => c.text.trim()).join();
+                              if (fullOtp.length == 6 && !_isSubmittingOtp && !_isLoading) {
+                                _verifyOtp();
+                              }
+                            }
                           } else if (value.isEmpty && index > 0) {
                             _otpFocusNodes[index - 1].requestFocus();
-                          }
-                          if (index == 5 && value.isNotEmpty) {
-                            _verifyOtp();
                           }
                         },
                       ),
@@ -482,7 +535,7 @@ class _PanditLoginScreenState extends State<PanditLoginScreen> {
                 const SizedBox(height: 24),
 
                 ElevatedButton(
-                  onPressed: _isLoading ? null : _verifyOtp,
+                  onPressed: (_isLoading || _isSubmittingOtp) ? null : _verifyOtp,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: const Color(0xFFF18C16),
                     foregroundColor: Colors.white,
@@ -492,7 +545,7 @@ class _PanditLoginScreenState extends State<PanditLoginScreen> {
                     ),
                     elevation: 4,
                   ),
-                  child: _isLoading
+                  child: (_isLoading || _isSubmittingOtp)
                       ? const SizedBox(
                           height: 24,
                           width: 24,
@@ -514,7 +567,9 @@ class _PanditLoginScreenState extends State<PanditLoginScreen> {
 
                 Center(
                   child: TextButton(
-                    onPressed: _timerSeconds == 0 ? _sendOtp : null,
+                    onPressed: (_timerSeconds == 0 && !_isLoading && !_isSubmittingOtp)
+                        ? _handleResendOtp
+                        : null,
                     child: Text(
                       _timerSeconds > 0
                           ? 'Resend Code in ${_timerSeconds}s'

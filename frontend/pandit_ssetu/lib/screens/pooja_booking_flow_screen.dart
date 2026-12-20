@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:razorpay_flutter/razorpay_flutter.dart';
 import '../widgets/pooja_detail_modal.dart';
 import '../services/api_service.dart';
+import '../services/language_service.dart';
 import '../user_data.dart';
 import '../utils/booking_date_time_helper.dart';
 import 'package:geolocator/geolocator.dart';
@@ -94,6 +95,31 @@ class _PoojaBookingFlowScreenState extends State<PoojaBookingFlowScreen> {
     _razorpay.on(Razorpay.EVENT_PAYMENT_ERROR, _handlePaymentError);
     _razorpay.on(Razorpay.EVENT_EXTERNAL_WALLET, _handleExternalWallet);
     _loadPandits();
+    _loadSamagriItems();
+  }
+
+  Future<void> _loadSamagriItems() async {
+    try {
+      final items = await ApiService.getSamagriItems(limit: 20);
+      if (items.isNotEmpty && mounted) {
+        setState(() {
+          _samagriItems.clear();
+          for (final item in items) {
+            final name = item['name']?.toString() ?? '';
+            final qty = item['quantity']?.toString();
+            final unit = item['unit']?.toString() ?? '';
+            if (name.isNotEmpty) {
+              final label = (qty != null && qty != '0' && qty != '0.00')
+                  ? '$name (${double.tryParse(qty)?.toInt() ?? qty} $unit)'
+                  : name;
+              _samagriItems.add(label);
+            }
+          }
+        });
+      }
+    } catch (_) {
+      // Keep curated defaults if API fails or offline
+    }
   }
 
   Future<void> _loadPandits() async {
@@ -268,7 +294,7 @@ class _PoojaBookingFlowScreenState extends State<PoojaBookingFlowScreen> {
         final options = {
           'key': razorpayKey,
           'amount': amount,
-          'name': 'SARV MANGAL Pooja',
+          'name': 'SERV MANGAL Pooja',
           'description': widget.pooja.title,
           'order_id': orderId,
           'timeout': 180,
@@ -384,7 +410,7 @@ class _PoojaBookingFlowScreenState extends State<PoojaBookingFlowScreen> {
     final String subtitle = isCashPayLater
         ? 'Your ritual for ${widget.pooja.title} is recorded. You can offer Dakshina in cash or UPI directly to the Pandit after the ritual.'
         : (isPendingOnlinePayment
-            ? 'Your ritual for ${widget.pooja.title} is recorded in the SARV MANGAL database. You can complete payment later from My Bookings or pay after the ritual.'
+            ? 'Your ritual for ${widget.pooja.title} is recorded in the SERV MANGAL database. You can complete payment later from My Bookings or pay after the ritual.'
             : 'Your ritual for ${widget.pooja.title} has been successfully booked.');
 
     showDialog(
@@ -920,7 +946,7 @@ class _PoojaBookingFlowScreenState extends State<PoojaBookingFlowScreen> {
     );
   }
 
-  void _showSelectPoojaKitModal() {
+  void _showSelectPoojaKitModal({bool advanceOnConfirm = false}) {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -964,7 +990,7 @@ class _PoojaBookingFlowScreenState extends State<PoojaBookingFlowScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Select the Pooja Kit',
+                            languageService.isHindi ? 'पूजा सामग्री किट चुनें' : 'Select the Pooja Kit',
                             style: GoogleFonts.lato(
                               fontSize: 18,
                               fontWeight: FontWeight.bold,
@@ -973,8 +999,12 @@ class _PoojaBookingFlowScreenState extends State<PoojaBookingFlowScreen> {
                           ),
                           Text(
                             isOnlineMode
-                                ? 'Consecrated Sacred Kit for Live E-Pooja'
-                                : 'Choose sacred samagri kit for your ritual',
+                                ? (languageService.isHindi
+                                    ? 'लाइव ई-पूजा के लिए प्रतिष्ठित पवित्र किट'
+                                    : 'Consecrated Sacred Kit for Live E-Pooja')
+                                : (languageService.isHindi
+                                    ? 'अपने अनुष्ठान के लिए पवित्र सामग्री चुनें'
+                                    : 'Choose sacred samagri kit for your ritual'),
                             style: GoogleFonts.lato(fontSize: 12, color: const Color(0xFF8A7060)),
                           ),
                         ],
@@ -1017,7 +1047,7 @@ class _PoojaBookingFlowScreenState extends State<PoojaBookingFlowScreen> {
                               Row(
                                 children: [
                                   Text(
-                                    'Standard Vedic Pooja Kit',
+                                    languageService.isHindi ? 'मानक वैदिक पूजा किट' : 'Standard Vedic Pooja Kit',
                                     style: GoogleFonts.lato(fontWeight: FontWeight.bold, fontSize: 14),
                                   ),
                                   const SizedBox(width: 6),
@@ -1027,15 +1057,17 @@ class _PoojaBookingFlowScreenState extends State<PoojaBookingFlowScreen> {
                                       color: const Color(0xFFE65100),
                                       borderRadius: BorderRadius.circular(4),
                                     ),
-                                    child: const Text(
-                                      'POPULAR',
-                                      style: TextStyle(fontSize: 8.5, color: Colors.white, fontWeight: FontWeight.bold),
+                                    child: Text(
+                                      languageService.isHindi ? 'लोकप्रिय' : 'POPULAR',
+                                      style: const TextStyle(fontSize: 8.5, color: Colors.white, fontWeight: FontWeight.bold),
                                     ),
                                   ),
                                 ],
                               ),
                               Text(
-                                'Complete Sacred Hawan herbs, Desi Ghee, Mauli, Kumkum & Akshat grains.',
+                                languageService.isHindi
+                                    ? 'हवन जड़ी-बूटियां, गाय का शुद्ध घी, रोली, कुमकुम, अक्षत और मौली।'
+                                    : 'Complete Sacred Hawan herbs, Desi Ghee, Mauli, Kumkum & Akshat grains.',
                                 style: GoogleFonts.lato(fontSize: 11.5, color: const Color(0xFF6B5B52)),
                               ),
                             ],
@@ -1083,11 +1115,13 @@ class _PoojaBookingFlowScreenState extends State<PoojaBookingFlowScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'Premium Gold Vedic Kit',
+                                languageService.isHindi ? 'प्रीमियम गोल्ड वैदिक किट' : 'Premium Gold Vedic Kit',
                                 style: GoogleFonts.lato(fontWeight: FontWeight.bold, fontSize: 14),
                               ),
                               Text(
-                                'Adds Pure Silver Coin, Kashi Gangajal, Panchamrit, Lotus flowers & Purnahuti vastram.',
+                                languageService.isHindi
+                                    ? 'चांदी का सिक्का, काशी गंगाजल, पंचामृत, कमल के पुष्प और पूर्णाहुति वस्त्र।'
+                                    : 'Adds Pure Silver Coin, Kashi Gangajal, Panchamrit, Lotus flowers & Purnahuti vastram.',
                                 style: GoogleFonts.lato(fontSize: 11.5, color: const Color(0xFF6B5B52)),
                               ),
                             ],
@@ -1135,19 +1169,21 @@ class _PoojaBookingFlowScreenState extends State<PoojaBookingFlowScreen> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  'Arrange My Own Items',
+                                  languageService.isHindi ? 'स्वयं सामग्री की व्यवस्था करें' : 'Arrange My Own Items',
                                   style: GoogleFonts.lato(fontWeight: FontWeight.bold, fontSize: 14),
                                 ),
                                 Text(
-                                  'I will prepare all sacred items before Pandit Ji arrives.',
+                                  languageService.isHindi
+                                      ? 'पंडित जी के आगमन से पूर्व मैं स्वयं सामग्री तैयार रखूंगा/रखूंगी।'
+                                      : 'I will prepare all sacred items before Pandit Ji arrives.',
                                   style: GoogleFonts.lato(fontSize: 11.5, color: const Color(0xFF6B5B52)),
                                 ),
                               ],
                             ),
                           ),
-                          Text(
+                          const Text(
                             '₹0',
-                            style: GoogleFonts.lato(fontWeight: FontWeight.bold, fontSize: 15, color: Colors.grey),
+                            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Colors.grey),
                           ),
                         ],
                       ),
@@ -1163,7 +1199,11 @@ class _PoojaBookingFlowScreenState extends State<PoojaBookingFlowScreen> {
                   child: ElevatedButton(
                     onPressed: () {
                       Navigator.of(ctx).pop();
-                      _nextStep();
+                      if (advanceOnConfirm && _currentStep < 3) {
+                        _nextStep();
+                      } else {
+                        setState(() {});
+                      }
                     },
                     style: ElevatedButton.styleFrom(
                       backgroundColor: const Color(0xFFE65100),
@@ -1171,7 +1211,7 @@ class _PoojaBookingFlowScreenState extends State<PoojaBookingFlowScreen> {
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                     ),
                     child: Text(
-                      'Confirm Kit & Proceed to Payment',
+                      languageService.isHindi ? 'किट पुष्टि करें' : 'Confirm Kit Selection',
                       style: GoogleFonts.lato(fontWeight: FontWeight.bold, fontSize: 15),
                     ),
                   ),
@@ -1182,6 +1222,70 @@ class _PoojaBookingFlowScreenState extends State<PoojaBookingFlowScreen> {
         },
       ),
     );
+  }
+
+  void _handleStep2Next() {
+    final hasSelected = _includeSamagriKit && _selectedKitType != 'none';
+    if (isOnlineMode) {
+      if (!hasSelected) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              languageService.isHindi
+                  ? 'आगे बढ़ने के लिए पूजा सामग्री चुनें।'
+                  : 'Please select Pooja Samagri to continue.',
+            ),
+            backgroundColor: const Color(0xFFDC2626),
+            behavior: SnackBarBehavior.floating,
+            duration: const Duration(seconds: 3),
+          ),
+        );
+        return; // Non-blocking notification, keep user on selection stage
+      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            languageService.isHindi
+                ? 'पूजा सामग्री का चयन किया गया है।'
+                : 'Pooja Samagri are selected.',
+          ),
+          backgroundColor: const Color(0xFF16A34A),
+          behavior: SnackBarBehavior.floating,
+          duration: const Duration(seconds: 2),
+        ),
+      );
+      _nextStep();
+    } else {
+      // Offline flow: user can continue with or without Samagri
+      if (!hasSelected) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              languageService.isHindi
+                  ? 'पूजा सामग्री का चयन नहीं किया गया है।'
+                  : 'Pooja Samagri are not selected.',
+            ),
+            backgroundColor: const Color(0xFFB45309),
+            behavior: SnackBarBehavior.floating,
+            duration: const Duration(seconds: 2),
+          ),
+        );
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              languageService.isHindi
+                  ? 'पूजा सामग्री का चयन किया गया है।'
+                  : 'Pooja Samagri are selected.',
+            ),
+            backgroundColor: const Color(0xFF16A34A),
+            behavior: SnackBarBehavior.floating,
+            duration: const Duration(seconds: 2),
+          ),
+        );
+      }
+      _nextStep();
+    }
   }
 
   Widget _buildStep2SamagriToggle() {
@@ -1754,10 +1858,14 @@ class _PoojaBookingFlowScreenState extends State<PoojaBookingFlowScreen> {
                   '${_selectedDate.day}/${_selectedDate.month}/${_selectedDate.year} at $_selectedTimeSlot'),
               _summaryRow('Location',
                   '${_streetController.text}, ${_cityController.text}'),
-              _summaryRow('Pandit Choice',
-                  _allocationMode == 'auto' ? 'Auto Allocation' : (_selectedPandit?['name'] ?? 'Selected Acharya')),
-              _summaryRow('Vedic Samagri Kit',
-                  _includeSamagriKit ? 'Included (+₹${widget.pooja.samagriPrice.toInt()})' : 'Not Included'),
+              _summaryRow(
+                languageService.isHindi ? 'पसंदीदा पंडित' : 'Pandit Choice',
+                _allocationMode == 'auto'
+                    ? (languageService.isHindi ? 'स्वतः आवंटन (Auto Allocation)' : 'Auto Allocation')
+                    : (_selectedPandit?['name'] ?? (languageService.isHindi ? 'चयनित आचार्य' : 'Selected Acharya')),
+              ),
+              const SizedBox(height: 6),
+              _buildSamagriSummaryRow(),
             ],
           ),
         ),
@@ -1875,6 +1983,94 @@ class _PoojaBookingFlowScreenState extends State<PoojaBookingFlowScreen> {
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
                 color: const Color(0xFF1F2937),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSamagriSummaryRow() {
+    final bool hasKit = _includeSamagriKit && _selectedKitType != 'none';
+    final kitName = _selectedKitType == 'premium'
+        ? (languageService.isHindi ? 'प्रीमियम गोल्ड वैदिक किट' : 'Premium Gold Vedic Kit')
+        : (languageService.isHindi ? 'मानक वैदिक पूजा किट' : 'Standard Vedic Pooja Kit');
+    final kitPrice = _samagriCost.toInt();
+
+    return Container(
+      margin: const EdgeInsets.only(top: 4, bottom: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: hasKit
+            ? const Color(0xFF16A34A).withValues(alpha: 0.08)
+            : const Color(0xFFDC2626).withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: hasKit
+              ? const Color(0xFF16A34A).withValues(alpha: 0.3)
+              : const Color(0xFFDC2626).withValues(alpha: 0.3),
+        ),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(
+                      hasKit ? Icons.check_circle : Icons.error_outline,
+                      size: 16,
+                      color: hasKit ? const Color(0xFF16A34A) : const Color(0xFFDC2626),
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      languageService.isHindi ? 'पूजा सामग्री' : 'Pooja Samagri',
+                      style: GoogleFonts.lato(
+                        fontSize: 13,
+                        fontWeight: FontWeight.bold,
+                        color: hasKit ? const Color(0xFF16A34A) : const Color(0xFFDC2626),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  hasKit
+                      ? '$kitName (₹$kitPrice)'
+                      : (languageService.isHindi ? 'चयन नहीं किया गया (Not selected)' : 'Not selected'),
+                  style: GoogleFonts.lato(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: hasKit ? const Color(0xFF15803D) : const Color(0xFFB91C1C),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          OutlinedButton(
+            onPressed: () => _showSelectPoojaKitModal(advanceOnConfirm: false),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: hasKit ? const Color(0xFF16A34A) : const Color(0xFFDC2626),
+              side: BorderSide(
+                color: hasKit ? const Color(0xFF16A34A) : const Color(0xFFDC2626),
+              ),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              minimumSize: const Size(0, 32),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(8),
+              ),
+            ),
+            child: Text(
+              hasKit
+                  ? (languageService.isHindi ? 'बदलें' : 'Change')
+                  : (languageService.isHindi ? 'सामग्री चुनें' : 'Select Samagri'),
+              style: GoogleFonts.lato(
+                fontSize: 12,
+                fontWeight: FontWeight.bold,
               ),
             ),
           ),
@@ -2012,7 +2208,7 @@ class _PoojaBookingFlowScreenState extends State<PoojaBookingFlowScreen> {
                     ? null
                     : () {
                         if (_currentStep == 2) {
-                          _showSelectPoojaKitModal();
+                          _handleStep2Next();
                         } else if (_currentStep < 3) {
                           _nextStep();
                         } else {

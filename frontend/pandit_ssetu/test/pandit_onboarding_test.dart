@@ -15,8 +15,8 @@ void main() {
       });
     });
 
-    test('Branding display name is SARV MANGAL across constants', () {
-      expect(AppBranding.appDisplayName, 'SARV MANGAL');
+    test('Branding display name is SERV MANGAL across constants', () {
+      expect(AppBranding.appDisplayName, 'SERV MANGAL');
       expect(AppBranding.appTagline, contains('सर्व मंगल'));
     });
 
@@ -105,14 +105,14 @@ void main() {
       expect(panditData['isVerified'], isFalse);
     });
 
-    testWidgets('PanditOnboardingScreen renders SARV MANGAL title and step progress with Mantra Video', (WidgetTester tester) async {
+    testWidgets('PanditOnboardingScreen renders SERV MANGAL title and step progress with Mantra Video', (WidgetTester tester) async {
       await tester.pumpWidget(
         const MaterialApp(
           home: PanditOnboardingScreen(),
         ),
       );
 
-      // Verify initial frame renders the AppBar title with SARV MANGAL
+      // Verify initial frame renders the AppBar title with SERV MANGAL
       expect(find.text('${AppBranding.appDisplayName} • Acharya Onboarding'), findsOneWidget);
     });
 

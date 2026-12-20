@@ -272,3 +272,72 @@ export async function handleWebhookEvent(event: any, signature: string, rawBody:
     await redis.setex(idempotencyKey, 86400, "1"); // 24h TTL
   }
 }
+
+export async function getUserTransactions(userId: string) {
+  const userBookings = await db.query.bookings.findMany({
+    where: eq(bookings.yajmanId, userId),
+    with: {
+      pooja: {
+        columns: {
+          title: true,
+        },
+      },
+    },
+    orderBy: (bookings, { desc }) => [desc(bookings.createdAt)],
+    limit: 50,
+  });
+
+  let userOrders: any[] = [];
+  try {
+    const { productOrders } = await import("../db/schema/product_orders.js");
+    userOrders = await db.query.productOrders.findMany({
+      where: eq(productOrders.customerId, userId),
+      orderBy: (productOrders, { desc }) => [desc(productOrders.createdAt)],
+      limit: 50,
+    });
+  } catch {
+    // Graceful fallback if productOrders table is empty or unpopulated
+  }
+
+  const transactions: Array<{
+    id: string;
+    type: string;
+    title: string;
+    amount: number;
+    status: string;
+    paymentMethod: string;
+    date: string;
+    referenceId: string;
+  }> = [];
+
+  for (const b of userBookings) {
+    transactions.push({
+      id: b.id,
+      type: "POOJA_BOOKING",
+      title: (b as any).pooja?.title || (b as any).pooja?.name || "Vedic Pooja",
+      amount: parseFloat(b.totalAmount.toString()),
+      status: b.paymentStatus,
+      paymentMethod: b.paymentId ? "ONLINE" : (b.paymentStatus === "PAID" ? "CASH" : "PENDING"),
+      date: b.createdAt.toISOString(),
+      referenceId: b.paymentId || b.razorpayOrderId || b.id,
+    });
+  }
+
+  for (const o of userOrders) {
+    transactions.push({
+      id: o.id,
+      type: "PRODUCT_ORDER",
+      title: `Samagri Order #${o.orderNumber || o.id.slice(0, 8)}`,
+      amount: parseFloat(o.totalAmount.toString()),
+      status: o.paymentStatus,
+      paymentMethod: o.razorpayPaymentId ? "ONLINE" : "PENDING",
+      date: o.createdAt.toISOString(),
+      referenceId: o.razorpayPaymentId || o.orderNumber || o.id,
+    });
+  }
+
+  transactions.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+
+  return transactions;
+}
+

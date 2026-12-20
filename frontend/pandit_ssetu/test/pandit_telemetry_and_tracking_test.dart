@@ -18,8 +18,8 @@ void main() {
       });
     });
 
-    test('Brand identity remains strictly SARV MANGAL across telemetry', () {
-      expect(AppBranding.appDisplayName, 'SARV MANGAL');
+    test('Brand identity remains strictly SERV MANGAL across telemetry', () {
+      expect(AppBranding.appDisplayName, 'SERV MANGAL');
     });
 
     test('Telemetry payload schema validation: coordinates, heading, speed, accuracy', () {

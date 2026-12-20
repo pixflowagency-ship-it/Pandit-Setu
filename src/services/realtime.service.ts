@@ -6,13 +6,26 @@ import type { Server as HttpServer } from "http";
 import { db } from "../db/index.js";
 import { bookings } from "../db/schema/bookings.js";
 import { eq } from "drizzle-orm";
+import { getAllowedOrigins } from "../config/env.js";
 
 let io: SocketIOServer;
 
 export const socketAuthMiddleware = (socket: any, next: (err?: Error) => void) => {
+  if (!socket.data) {
+    socket.data = {};
+  }
   const token = socket.handshake.auth?.token;
-  
+  const isGuest =
+    socket.handshake.auth?.guest === true ||
+    socket.handshake.auth?.guest === "true" ||
+    socket.handshake.query?.guest === "true";
+
   if (!token) {
+    if (isGuest) {
+      // Allow explicit guest mobile clients to connect for public broadcast channels
+      socket.data.user = null;
+      return next();
+    }
     return next(new Error("Authentication error: Token missing"));
   }
 
@@ -23,19 +36,25 @@ export const socketAuthMiddleware = (socket: any, next: (err?: Error) => void) =
 
   jwt.verify(token, secret, (err: any, decoded: any) => {
     if (err || !decoded) {
+      if (isGuest) {
+        socket.data.user = null;
+        return next();
+      }
       return next(new Error("Authentication error: Invalid token"));
     }
-    
+
     socket.data.user = decoded; // { id, role, iat, exp }
     next();
   });
 };
 
 export const initializeSocket = (httpServer: HttpServer) => {
+  const allowedOrigins = getAllowedOrigins();
   io = new SocketIOServer(httpServer, {
     cors: {
-      origin: "*", // Adjust for production
+      origin: allowedOrigins,
       methods: ["GET", "POST"],
+      credentials: true,
     },
   });
 
@@ -80,17 +99,23 @@ export const initializeSocket = (httpServer: HttpServer) => {
   io.use(socketAuthMiddleware);
 
   io.on("connection", (socket: Socket) => {
-    console.log(`Socket connected: ${socket.id} (User: ${socket.data.user.id}, Role: ${socket.data.user.role})`);
+    // Join public room for app-wide remote layout & config broadcasts
+    socket.join("public:app_updates");
 
-    // Authenticated private rooms for targeted dispatches and notifications
-    socket.join(`user:${socket.data.user.id}`);
-    if (socket.data.user.role === "PANDIT") {
-      socket.join(`pandit:user:${socket.data.user.id}`);
+    if (socket.data.user) {
+      console.log(`Socket connected: ${socket.id} (User: ${socket.data.user.id}, Role: ${socket.data.user.role})`);
+      // Authenticated private rooms for targeted dispatches and notifications
+      socket.join(`user:${socket.data.user.id}`);
+      if (socket.data.user.role === "PANDIT") {
+        socket.join(`pandit:user:${socket.data.user.id}`);
+      }
+    } else {
+      console.log(`Socket connected: ${socket.id} (Public/Guest Client)`);
     }
 
     // Pandit emitting location updates
     socket.on("pandit:location-update", async (data: { bookingId: string; lat: number; lng: number }) => {
-      if (socket.data.user.role !== "PANDIT") return;
+      if (!socket.data.user || socket.data.user.role !== "PANDIT") return;
 
       const { bookingId, lat, lng } = data;
       if (!bookingId || !lat || !lng) return;
@@ -103,6 +128,11 @@ export const initializeSocket = (httpServer: HttpServer) => {
     // Yajman subscribing to track the Pandit (backward compatibility)
     socket.on("yajman:track-pandit", async (data: { bookingId: string }, callback: (res: any) => void) => {
       try {
+        if (!socket.data.user) {
+          if (callback) callback({ error: "Unauthorized: Authentication required" });
+          return;
+        }
+
         const { bookingId } = data;
         if (!bookingId) {
           if (callback) callback({ error: "bookingId is required" });
@@ -132,6 +162,11 @@ export const initializeSocket = (httpServer: HttpServer) => {
     // Authorized booking participants (Yajman or Pandit) subscribing to real-time status updates
     socket.on("booking:subscribe", async (data: { bookingId: string }, callback: (res: any) => void) => {
       try {
+        if (!socket.data.user) {
+          if (callback) callback({ error: "Unauthorized: Authentication required" });
+          return;
+        }
+
         const { bookingId } = data;
         if (!bookingId) {
           if (callback) callback({ error: "bookingId is required" });
@@ -161,6 +196,27 @@ export const initializeSocket = (httpServer: HttpServer) => {
       console.log(`Socket disconnected: ${socket.id}`);
     });
   });
+};
+
+/**
+ * Broadcast remote App UI configuration update to all connected mobile clients
+ */
+export const broadcastAppConfigPublished = (data: {
+  version: number;
+  publishedAt: Date;
+  changeSummary?: string;
+}): void => {
+  if (!io) return;
+  try {
+    io.emit("app_config:published", {
+      version: data.version,
+      publishedAt: data.publishedAt.toISOString(),
+      changeSummary: data.changeSummary || "Remote UI configuration updated",
+    });
+    console.log(`Broadcasted app_config:published (Version ${data.version}) to all connected clients`);
+  } catch (err: any) {
+    console.warn("Failed to broadcast app_config:published via Socket.IO:", err?.message);
+  }
 };
 
 export const getIO = () => {

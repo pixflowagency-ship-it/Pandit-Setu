@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { verifyToken, requireRole, requireApprovedPandit } from "../middleware/verify-token.js";
+import { verifyToken, requireRole, requireApprovedPandit, verifyMediaStreamToken } from "../middleware/verify-token.js";
 import { asyncHandler, validateBody, validateQuery } from "../middleware/async-handler.js";
 import {
   getNearbyPanditsHandler,
@@ -134,7 +134,7 @@ panditsRouter.post(
 
 panditsRouter.get(
   "/me/documents/:id/download",
-  verifyToken,
+  verifyMediaStreamToken,
   asyncHandler(downloadPanditDocumentHandler)
 );
 
@@ -188,7 +188,7 @@ panditsRouter.get(
 
 panditsRouter.get(
   "/me/mantra-recordings/:recordingId/stream",
-  verifyToken,
+  verifyMediaStreamToken,
   requireRole(["PANDIT", "ADMIN"]),
   asyncHandler(streamPanditMantraRecordingHandler)
 );

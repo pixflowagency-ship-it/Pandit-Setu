@@ -6,6 +6,7 @@ import {
   text,
   varchar,
   timestamp,
+  index,
 } from "drizzle-orm/pg-core";
 import { bookingStatusEnum, bookingModeEnum, paymentStatusEnum } from "./enums.js";
 import { users } from "./users.js";
@@ -43,7 +44,12 @@ export const bookings = pgTable("bookings", {
   paymentStatus: paymentStatusEnum("payment_status")
     .notNull()
     .default("PENDING"),
-});
+}, (table) => [
+  index("idx_bookings_yajman_id").on(table.yajmanId),
+  index("idx_bookings_pandit_id").on(table.panditId),
+  index("idx_bookings_pooja_id").on(table.poojaId),
+  index("idx_bookings_status").on(table.status),
+]);
 
 export type Booking = typeof bookings.$inferSelect;
 export type NewBooking = typeof bookings.$inferInsert;

@@ -3,7 +3,13 @@ import { db, users } from "../db/index.js";
 import { eq } from "drizzle-orm";
 import { sendSuccess } from "../utils/response.js";
 import { AppError } from "../utils/api-error.js";
-import type { UpdateProfileInput } from "../validators/users.validator.js";
+import type { UpdateProfileInput, UploadAvatarInput, AddFavoriteInput } from "../validators/users.validator.js";
+import { saveUserAvatar, getAvatarFilePath } from "../services/avatar.service.js";
+import {
+  getUserFavorites,
+  addFavorite,
+  removeFavorite,
+} from "../services/favorites.service.js";
 
 export const getProfileHandler: RequestHandler = async (req, res) => {
   if (!req.user) {
@@ -31,6 +37,7 @@ export const getProfileHandler: RequestHandler = async (req, res) => {
     city: user.city,
     address: user.address,
     email: user.email,
+    profilePictureUrl: user.profilePictureUrl || null,
   });
 };
 
@@ -39,7 +46,7 @@ export const updateProfileHandler: RequestHandler = async (req, res) => {
     throw new AppError(401, "UNAUTHORIZED", "User not authenticated");
   }
 
-  const { fullName, email, dob, tob, pob, gotra, zodiac, city, address } =
+  const { fullName, email, dob, tob, pob, gotra, zodiac, city, address, profilePictureUrl } =
     req.body as UpdateProfileInput;
 
   const updateObj: Partial<Record<string, string | null>> = {};
@@ -52,6 +59,7 @@ export const updateProfileHandler: RequestHandler = async (req, res) => {
   if (zodiac) updateObj.zodiac = zodiac;
   if (city) updateObj.city = city;
   if (address !== undefined) updateObj.address = address?.trim() || null;
+  if (profilePictureUrl !== undefined) updateObj.profilePictureUrl = profilePictureUrl?.trim() || null;
 
   if (Object.keys(updateObj).length === 0) {
     throw new AppError(400, "NO_FIELDS", "No updatable fields provided");
@@ -64,6 +72,61 @@ export const updateProfileHandler: RequestHandler = async (req, res) => {
     .returning();
 
   sendSuccess(res, { message: "Profile updated", user: updatedUser });
+};
+
+export const uploadAvatarHandler: RequestHandler = async (req, res) => {
+  if (!req.user) {
+    throw new AppError(401, "UNAUTHORIZED", "Authentication required");
+  }
+
+  const { imageBase64, mimeType } = req.body as UploadAvatarInput;
+
+  const result = await saveUserAvatar(req.user.id, imageBase64, mimeType);
+
+  sendSuccess(res, {
+    message: "Profile photo uploaded successfully",
+    profilePictureUrl: result.profilePictureUrl,
+  });
+};
+
+export const getAvatarHandler: RequestHandler = async (req, res) => {
+  const filename = String(req.params.filename);
+  const { filePath, mimeType } = getAvatarFilePath(filename);
+
+  res.setHeader("Content-Type", mimeType);
+  res.setHeader("Cache-Control", "public, max-age=86400");
+  res.sendFile(filePath);
+};
+
+export const getUserFavoritesHandler: RequestHandler = async (req, res) => {
+  if (!req.user) {
+    throw new AppError(401, "UNAUTHORIZED", "Authentication required");
+  }
+
+  const favorites = await getUserFavorites(req.user.id);
+  sendSuccess(res, { favorites });
+};
+
+export const addFavoriteHandler: RequestHandler = async (req, res) => {
+  if (!req.user) {
+    throw new AppError(401, "UNAUTHORIZED", "Authentication required");
+  }
+
+  const { panditId } = req.body as AddFavoriteInput;
+  const favorite = await addFavorite(req.user.id, panditId);
+
+  sendSuccess(res, { favorite }, 201);
+};
+
+export const removeFavoriteHandler: RequestHandler = async (req, res) => {
+  if (!req.user) {
+    throw new AppError(401, "UNAUTHORIZED", "Authentication required");
+  }
+
+  const panditId = String(req.params.panditId);
+  const result = await removeFavorite(req.user.id, panditId);
+
+  sendSuccess(res, result);
 };
 
 export const updateFcmTokenHandler: RequestHandler = async (req, res) => {

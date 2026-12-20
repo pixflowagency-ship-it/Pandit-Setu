@@ -11,6 +11,7 @@ import '../widgets/neumorphic_button.dart';
 import '../services/api_service.dart';
 import '../services/language_service.dart';
 import '../services/app_config_service.dart';
+import '../models/app_ui_config.dart';
 import '../utils/carousel_pooja_mapper.dart';
 
 class ArcClipShape extends CustomClipper<Path> {
@@ -52,47 +53,29 @@ class _HomeScreenState extends State<HomeScreen> {
   final PageController _pageController = PageController();
   final PageController _rarestPageController = PageController(viewportFraction: 0.86);
 
-  final List<Map<String, String>> _heroSlides = [
-    {
-      'title': 'Grand Navratri & Durga Puja 2026',
-      'subtitle': 'Book Authentic Vedic Chandi Path & Havan by Certified Acharyas',
-      'tag': 'FESTIVAL SPECIAL',
-      'image': 'https://images.unsplash.com/photo-1608306448197-e83633f1261c?w=900',
-      'poojaId': '67e77a47-8ffb-403a-bc64-c948ab5e2abc',
-      'slug': 'navratri-pooja',
-    },
-    {
-      'title': 'Shri Satyanarayan Vrat Katha',
-      'subtitle': 'Invite Infinite Health, Peace & Family Harmony',
-      'tag': 'MOST POPULAR',
-      'image': 'https://images.unsplash.com/photo-1605152276897-4f618f831968?w=900',
-      'poojaId': '92086a65-41a9-4545-9588-6f35c8bb8b6b',
-      'slug': 'satyanarayan-katha',
-    },
-    {
-      'title': 'Griha Pravesh & Vastu Shanti',
-      'subtitle': 'Purify Your New Residence with Vedic Mantras & Havan',
-      'tag': 'HOUSEWARMING',
-      'image': 'https://images.unsplash.com/photo-1621252179027-94459d278660?w=900',
-      'poojaId': '9ae802b2-95f9-4461-af5a-e7c32d6fb1af',
-      'slug': 'griha-pravesh-pooja',
-    },
-    {
-      'title': 'Mahamrityunjaya Healing Havan',
-      'subtitle': 'Conquer Illness & Invoke Divine Life Energy of Bhagwan Shiva',
-      'tag': 'SACRED FIRE RITUAL',
-      'image': 'https://images.unsplash.com/photo-1604882737079-7dc3df3e09ac?w=900',
-      'poojaId': '9484cd34-05de-4b00-9621-b190d075be33',
-      'slug': 'mahamrityunjaya-jaap',
-    },
-  ];
+
 
   void _onLanguageChange() {
     if (mounted) setState(() {});
   }
 
   void _onConfigChange() {
-    if (mounted) setState(() {});
+    if (mounted) {
+      final slides = appConfigService.config.heroSlides.isNotEmpty
+          ? appConfigService.config.heroSlides
+          : AppUiConfig.defaultHeroSlides;
+      if (_currentSlideIndex >= slides.length) {
+        _currentSlideIndex = 0;
+      }
+      setState(() {});
+    }
+  }
+
+  Future<void> _handlePullToRefresh() async {
+    await Future.wait([
+      _loadBookings(),
+      appConfigService.fetchRemoteConfig(force: true),
+    ]);
   }
 
   @override
@@ -124,7 +107,11 @@ class _HomeScreenState extends State<HomeScreen> {
   void _startCarouselTimer() {
     _carouselTimer = Timer.periodic(const Duration(seconds: 4), (timer) {
       if (mounted && _pageController.hasClients) {
-        final nextSlide = (_currentSlideIndex + 1) % _heroSlides.length;
+        final slides = appConfigService.config.heroSlides.isNotEmpty
+            ? appConfigService.config.heroSlides
+            : AppUiConfig.defaultHeroSlides;
+        if (slides.isEmpty) return;
+        final nextSlide = (_currentSlideIndex + 1) % slides.length;
         _pageController.animateToPage(
           nextSlide,
           duration: const Duration(milliseconds: 600),
@@ -319,7 +306,7 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFFFF8EE),
+      backgroundColor: appConfigService.theme.backgroundColor,
       drawer: const AppSideDrawer(),
       extendBody: true,
       resizeToAvoidBottomInset: false,
@@ -329,12 +316,17 @@ class _HomeScreenState extends State<HomeScreen> {
           children: [
             _buildTopBar(),
             Expanded(
-              child: SingleChildScrollView(
-                child: Column(
-                  children: [
-                    ..._buildConfiguredSections(),
-                    const SizedBox(height: 100),
-                  ],
+              child: RefreshIndicator(
+                onRefresh: _handlePullToRefresh,
+                color: appConfigService.theme.primaryColor,
+                child: SingleChildScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  child: Column(
+                    children: [
+                      ..._buildConfiguredSections(),
+                      const SizedBox(height: 100),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -473,7 +465,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        isHindi ? 'सर्व मंगल' : 'SARV MANGAL',
+                        isHindi ? 'सर्व मंगल' : 'SERV MANGAL',
                         style: GoogleFonts.lato(
                           fontSize: 16.5,
                           fontWeight: FontWeight.w800,
@@ -551,9 +543,13 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  // 1. SLIDESHOW CAROUSEL WITH CTA BUTTON
+  // 1. SLIDESHOW CAROUSEL WITH CTA BUTTON (DYNAMICALLY CONFIGURED VIA CMS)
   Widget _buildHeroSlideshowBanner() {
     final isHindi = languageService.isHindi;
+    final slides = appConfigService.config.heroSlides.isNotEmpty
+        ? appConfigService.config.heroSlides
+        : AppUiConfig.defaultHeroSlides;
+
     return ClipRRect(
       borderRadius: const BorderRadius.only(
         topLeft: Radius.circular(35),
@@ -573,14 +569,24 @@ class _HomeScreenState extends State<HomeScreen> {
                 onPageChanged: (idx) {
                   setState(() => _currentSlideIndex = idx);
                 },
-                itemCount: _heroSlides.length,
+                itemCount: slides.length,
                 itemBuilder: (context, index) {
-                  final slide = _heroSlides[index];
+                  final slide = slides[index];
+                  final slideTitle = isHindi
+                      ? (slide.titleHi.isNotEmpty ? slide.titleHi : slide.title)
+                      : slide.title;
+                  final slideSubtitle = isHindi
+                      ? (slide.subtitleHi.isNotEmpty ? slide.subtitleHi : slide.subtitle)
+                      : slide.subtitle;
+                  final slideTag = isHindi
+                      ? (slide.tagHi.isNotEmpty ? slide.tagHi : slide.tag)
+                      : slide.tag;
+
                   return Stack(
                     fit: StackFit.expand,
                     children: [
                       Image.network(
-                        slide['image']!,
+                        slide.imageUrl,
                         fit: BoxFit.cover,
                         errorBuilder: (c, e, s) => Container(
                           decoration: const BoxDecoration(
@@ -612,25 +618,27 @@ class _HomeScreenState extends State<HomeScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFF18C16),
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                              child: Text(
-                                slide['tag']!,
-                                style: GoogleFonts.lato(
-                                  fontSize: 9,
-                                  fontWeight: FontWeight.bold,
-                                  color: Colors.white,
-                                  letterSpacing: 1.5,
+                            if (slideTag.isNotEmpty) ...[
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                decoration: BoxDecoration(
+                                  color: appConfigService.theme.accentColor,
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: Text(
+                                  slideTag,
+                                  style: GoogleFonts.lato(
+                                    fontSize: 9,
+                                    fontWeight: FontWeight.bold,
+                                    color: Colors.white,
+                                    letterSpacing: 1.5,
+                                  ),
                                 ),
                               ),
-                            ),
-                            const SizedBox(height: 8),
+                              const SizedBox(height: 8),
+                            ],
                             Text(
-                              slide['title']!,
+                              slideTitle,
                               style: GoogleFonts.lato(
                                 fontSize: 22,
                                 fontWeight: FontWeight.bold,
@@ -640,16 +648,18 @@ class _HomeScreenState extends State<HomeScreen> {
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                             ),
-                            const SizedBox(height: 4),
-                            Text(
-                              slide['subtitle']!,
-                              style: GoogleFonts.lato(
-                                fontSize: 12,
-                                color: Colors.white.withValues(alpha: 0.9),
+                            if (slideSubtitle.isNotEmpty) ...[
+                              const SizedBox(height: 4),
+                              Text(
+                                slideSubtitle,
+                                style: GoogleFonts.lato(
+                                  fontSize: 12,
+                                  color: Colors.white.withValues(alpha: 0.9),
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                               ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
+                            ],
                             const SizedBox(height: 14),
 
                             // CTA BUTTON TO BOOK POOJA
@@ -658,31 +668,25 @@ class _HomeScreenState extends State<HomeScreen> {
                               icon: Icons.auto_awesome,
                               height: 40,
                               onTap: () {
+                                if (slide.actionType == 'SCREEN' && slide.actionTarget.startsWith('/')) {
+                                  context.push(slide.actionTarget);
+                                  return;
+                                }
+
+                                final slideMap = <String, String>{
+                                  'poojaId': slide.actionTarget,
+                                  'slug': slide.slug ?? '',
+                                  'title': slide.title,
+                                  'tag': slide.tag,
+                                };
                                 final match = CarouselPoojaMapper.findPoojaForSlide(
-                                  slide,
+                                  slideMap,
                                   _trendingRituals,
                                 );
                                 if (match != null) {
                                   showPoojaDetailBottomSheet(context, match);
                                 } else {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(
-                                      content: Text(
-                                        isHindi
-                                            ? 'यह पूजा वर्तमान में ऑनलाइन बुकिंग के लिए उपलब्ध नहीं है।'
-                                            : 'This ritual is currently unavailable for direct booking.',
-                                        style: GoogleFonts.lato(
-                                          color: Colors.white,
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                      ),
-                                      backgroundColor: const Color(0xFFD97706),
-                                      behavior: SnackBarBehavior.floating,
-                                      shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(10),
-                                      ),
-                                    ),
-                                  );
+                                  _showBookPoojaTypeDialog(context);
                                 }
                               },
                             ),
@@ -699,7 +703,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 bottom: 25,
                 left: 24,
                 child: Row(
-                  children: List.generate(_heroSlides.length, (idx) {
+                  children: List.generate(slides.length, (idx) {
                     final isActive = _currentSlideIndex == idx;
                     return AnimatedContainer(
                       duration: const Duration(milliseconds: 300),
@@ -707,7 +711,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       width: isActive ? 18 : 6,
                       height: 6,
                       decoration: BoxDecoration(
-                        color: isActive ? const Color(0xFFF18C16) : Colors.white.withValues(alpha: 0.5),
+                        color: isActive ? appConfigService.theme.accentColor : Colors.white.withValues(alpha: 0.5),
                         borderRadius: BorderRadius.circular(10),
                       ),
                     );
@@ -760,7 +764,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           ),
                         ),
                         Text(
-                          isHindi ? 'सर्व मंगल वैदिक सेवाएं' : 'SARV MANGAL Vedic Services',
+                          isHindi ? 'सर्व मंगल वैदिक सेवाएं' : 'SERV MANGAL Vedic Services',
                           style: GoogleFonts.lato(
                             fontSize: 11.5,
                             fontWeight: FontWeight.w600,
@@ -973,78 +977,99 @@ class _HomeScreenState extends State<HomeScreen> {
 
 
 
-  // 2. SIX BOX GRID WITH REAL IMAGES & BILINGUAL SUPPORT (STRICT SEQUENCE 1-6)
+  IconData _mapServiceIcon(String iconName) {
+    switch (iconName.toLowerCase()) {
+      case 'menu_book':
+      case 'book':
+        return Icons.menu_book;
+      case 'phone_in_talk':
+      case 'call':
+      case 'support_agent_rounded':
+        return Icons.support_agent_rounded;
+      case 'auto_graph':
+      case 'kundli':
+        return Icons.auto_graph;
+      case 'local_florist':
+      case 'flower':
+        return Icons.local_florist;
+      case 'flash_on':
+      case 'instant':
+      case 'bolt':
+        return Icons.flash_on;
+      case 'temple_hindu':
+      case 'temple':
+        return Icons.temple_hindu;
+      case 'explore':
+      case 'gps':
+      case 'location_on':
+        return Icons.explore;
+      default:
+        return Icons.auto_awesome;
+    }
+  }
+
+  String _mapServiceImage(String serviceId) {
+    final sId = serviceId.toLowerCase();
+    if (sId.contains('pooja')) {
+      return 'https://images.unsplash.com/photo-1605152276897-4f618f831968?w=300&q=80';
+    } else if (sId.contains('consultation')) {
+      return 'https://images.unsplash.com/photo-1582510003544-4d00b7f74220?w=300&q=80';
+    } else if (sId.contains('kundli') || sId.contains('patrika')) {
+      return 'https://images.unsplash.com/photo-1532012197267-da84d127e765?w=300&q=80';
+    } else if (sId.contains('phool') || sId.contains('samagri') || sId.contains('mala')) {
+      return 'https://images.unsplash.com/photo-1567684014761-b65e2e59b9eb?w=300&q=80';
+    } else if (sId.contains('delivery') || sId.contains('instant')) {
+      return 'https://images.unsplash.com/photo-1596704017254-9b121068fb31?w=300&q=80';
+    } else if (sId.contains('temple')) {
+      return 'https://images.unsplash.com/photo-1544735716-392fe2489ffa?w=300&q=80';
+    }
+    return 'https://images.unsplash.com/photo-1605152276897-4f618f831968?w=300&q=80';
+  }
+
+  VoidCallback _buildServiceAction(AppServiceGridItem item) {
+    return () {
+      final target = item.target;
+      if (target == '/pooja-flow' || target == '/pooja' || item.id.contains('pooja')) {
+        _showBookPoojaTypeDialog(context);
+      } else if (target == '/consultation-flow' || target == '/consultation' || item.id.contains('consultation')) {
+        showModalBottomSheet(
+          context: context,
+          isScrollControlled: true,
+          backgroundColor: Colors.transparent,
+          builder: (context) => const ConsultationFlowModal(),
+        );
+      } else if (target == '/kundli-flow' || target == '/kundli') {
+        context.push('/kundli');
+      } else if (target == '/phool-mala' || target == '/mala') {
+        context.push('/phool-mala');
+      } else if (target == '/shop' || target == '/store') {
+        context.go('/shop');
+      } else if (target == '/nearest-temple' || target == '/temple') {
+        context.push('/nearest-temple');
+      } else if (target == '/live-tracking' || target == '/tracking') {
+        context.push('/live-tracking');
+      } else if (target.startsWith('/')) {
+        context.push(target);
+      }
+    };
+  }
+
+  // 2. SIX BOX GRID WITH REAL IMAGES & BILINGUAL SUPPORT (DYNAMICALLY CONFIGURED VIA CMS)
   Widget _buildSixBoxServiceGrid() {
     final isHindi = languageService.isHindi;
-    final gridItems = [
-      {
-        'id': '1_book_pooja',
-        'image': 'https://images.unsplash.com/photo-1605152276897-4f618f831968?w=300&q=80',
-        'icon': Icons.menu_book,
-        'label': isHindi ? 'पूजा बुक करें' : 'Book Pooja',
-        'sublabel': isHindi ? 'ऑफलाइन व ऑनलाइन' : 'Offline & Online',
-        'badge': '',
-        'color': const Color(0xFFE65100),
-        'onTap': () => _showBookPoojaTypeDialog(context),
-      },
-      {
-        'id': '2_consultation',
-        'image': 'https://images.unsplash.com/photo-1582510003544-4d00b7f74220?w=300&q=80',
-        'icon': Icons.support_agent_rounded,
-        'label': isHindi ? 'परामर्श' : 'Consultation',
-        'sublabel': isHindi ? 'ऑनलाइन व ऑफलाइन' : 'Online & Offline',
-        'badge': isHindi ? 'लोकप्रिय' : 'POPULAR',
-        'color': const Color(0xFFD97706),
-        'onTap': () {
-          showModalBottomSheet(
-            context: context,
-            isScrollControlled: true,
-            backgroundColor: Colors.transparent,
-            builder: (context) => const ConsultationFlowModal(),
-          );
-        },
-      },
-      {
-        'id': '3_handmade_kundali',
-        'image': 'https://images.unsplash.com/photo-1532012197267-da84d127e765?w=300&q=80',
-        'icon': Icons.auto_graph,
-        'label': isHindi ? 'हस्तनिर्मित कुंडली' : 'Handmade Kundali',
-        'sublabel': isHindi ? 'पारंपरिक हस्तलेख' : 'Traditional Patrika',
-        'badge': isHindi ? 'पारंपरिक' : 'TRADITIONAL',
-        'color': const Color(0xFFC25E00),
-        'onTap': () => context.push('/kundli'),
-      },
-      {
-        'id': '4_phool_mala',
-        'image': 'https://images.unsplash.com/photo-1567684014761-b65e2e59b9eb?w=300&q=80',
-        'icon': Icons.local_florist,
-        'label': isHindi ? 'फूल माला' : 'Phool Mala',
-        'sublabel': isHindi ? 'दैनिक व मासिक' : 'Daily & Subs',
-        'badge': '',
-        'color': const Color(0xFFE65100),
-        'onTap': () => context.push('/phool-mala'),
-      },
-      {
-        'id': '5_instant_delivery',
-        'image': 'https://images.unsplash.com/photo-1596704017254-9b121068fb31?w=300&q=80',
-        'icon': Icons.flash_on,
-        'label': isHindi ? 'त्वरित डिलीवरी' : 'Instant Delivery',
-        'sublabel': isHindi ? 'सामग्री एवं किट' : 'Samagri & Kits',
-        'badge': isHindi ? '⚡ 30 मिनट' : '⚡ 30 MINS',
-        'color': const Color(0xFFE28A00),
-        'onTap': () => context.go('/shop'),
-      },
-      {
-        'id': '6_nearest_temple',
-        'image': 'https://images.unsplash.com/photo-1544735716-392fe2489ffa?w=300&q=80',
-        'icon': Icons.temple_hindu,
-        'label': isHindi ? 'निकटतम मंदिर' : 'Nearest Temple',
-        'sublabel': isHindi ? 'दर्शन एवं आरती समय' : 'Discovery & Aarti Timings',
-        'badge': isHindi ? 'मंदिर' : 'TEMPLE',
-        'color': const Color(0xFF9E5B00),
-        'onTap': () => context.push('/nearest-temple'),
-      },
-    ];
+    final enabledServices = appConfigService.config.serviceGrid.where((s) => s.enabled).toList()
+      ..sort((a, b) => a.order.compareTo(b.order));
+    final services = enabledServices.isNotEmpty ? enabledServices : AppUiConfig.defaultServiceGrid;
+
+    final sectionCfg = appConfigService.config.sections.firstWhere(
+      (s) => s.id == 'six_box_grid',
+      orElse: () => const AppSectionConfig(
+        id: 'six_box_grid',
+        title: 'VEDIC SERVICES & STORE',
+        titleHi: 'वैदिक सेवाएं एवं स्टोर',
+      ),
+    );
+    final headerTitle = isHindi ? sectionCfg.titleHi : sectionCfg.title;
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -1052,12 +1077,12 @@ class _HomeScreenState extends State<HomeScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            isHindi ? 'वैदिक सेवाएं एवं स्टोर' : 'VEDIC SERVICES & STORE',
+            headerTitle.toUpperCase(),
             style: GoogleFonts.lato(
               fontSize: 12,
               fontWeight: FontWeight.bold,
               letterSpacing: 1.2,
-              color: const Color(0xFFE8920A),
+              color: appConfigService.theme.accentColor,
             ),
           ),
           const SizedBox(height: 12),
@@ -1065,7 +1090,7 @@ class _HomeScreenState extends State<HomeScreen> {
             padding: EdgeInsets.zero,
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
-            itemCount: gridItems.length,
+            itemCount: services.length,
             gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
               crossAxisCount: 3,
               mainAxisSpacing: 8,
@@ -1073,10 +1098,16 @@ class _HomeScreenState extends State<HomeScreen> {
               childAspectRatio: 0.98,
             ),
             itemBuilder: (context, index) {
-              final item = gridItems[index];
-              final String imageUrl = item['image'] as String;
+              final item = services[index];
+              final label = isHindi ? (item.titleHi.isNotEmpty ? item.titleHi : item.title) : item.title;
+              final sublabel = isHindi ? (item.subtitleHi.isNotEmpty ? item.subtitleHi : item.subtitle) : item.subtitle;
+              final badge = isHindi ? (item.badgeHi ?? item.badge ?? '') : (item.badge ?? '');
+              final iconData = _mapServiceIcon(item.icon);
+              final imageUrl = _mapServiceImage(item.id);
+              final brandColor = appConfigService.theme.primaryColor;
+
               return GestureDetector(
-                onTap: item['onTap'] as VoidCallback,
+                onTap: _buildServiceAction(item),
                 child: Container(
                   decoration: BoxDecoration(
                     color: Colors.white,
@@ -1105,7 +1136,7 @@ class _HomeScreenState extends State<HomeScreen> {
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
                                 border: Border.all(
-                                  color: (item['color'] as Color).withValues(alpha: 0.35),
+                                  color: brandColor.withValues(alpha: 0.35),
                                   width: 1.5,
                                 ),
                                 boxShadow: [
@@ -1121,10 +1152,10 @@ class _HomeScreenState extends State<HomeScreen> {
                                   imageUrl,
                                   fit: BoxFit.cover,
                                   errorBuilder: (context, error, stackTrace) => Container(
-                                    color: (item['color'] as Color).withValues(alpha: 0.12),
+                                    color: brandColor.withValues(alpha: 0.12),
                                     child: Icon(
-                                      item['icon'] as IconData,
-                                      color: item['color'] as Color,
+                                      iconData,
+                                      color: brandColor,
                                       size: 22,
                                     ),
                                   ),
@@ -1133,7 +1164,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             ),
                             const SizedBox(height: 6),
                             Text(
-                              item['label'] as String,
+                              label,
                               style: GoogleFonts.lato(
                                 fontSize: 11.5,
                                 fontWeight: FontWeight.bold,
@@ -1144,33 +1175,35 @@ class _HomeScreenState extends State<HomeScreen> {
                               maxLines: 2,
                               softWrap: true,
                             ),
-                            const SizedBox(height: 2),
-                            Text(
-                              item['sublabel'] as String,
-                              style: GoogleFonts.lato(
-                                fontSize: 9.5,
-                                color: const Color(0xFF8A7060),
-                                height: 1.15,
+                            if (sublabel.isNotEmpty) ...[
+                              const SizedBox(height: 2),
+                              Text(
+                                sublabel,
+                                style: GoogleFonts.lato(
+                                  fontSize: 9.5,
+                                  color: const Color(0xFF8A7060),
+                                  height: 1.15,
+                                ),
+                                textAlign: TextAlign.center,
+                                maxLines: 2,
+                                softWrap: true,
                               ),
-                              textAlign: TextAlign.center,
-                              maxLines: 2,
-                              softWrap: true,
-                            ),
+                            ],
                           ],
                         ),
                       ),
-                      if ((item['badge'] as String).isNotEmpty)
+                      if (badge.isNotEmpty)
                         Positioned(
                           top: 5,
                           right: 5,
                           child: Container(
                             padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFF18C16),
+                              color: appConfigService.theme.accentColor,
                               borderRadius: BorderRadius.circular(6),
                             ),
                             child: Text(
-                              item['badge'] as String,
+                              badge,
                               style: GoogleFonts.lato(
                                 fontSize: 7.5,
                                 fontWeight: FontWeight.bold,
@@ -1190,9 +1223,14 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  // Horizontal Banner: "Life Problems?" with Green "FREE" Tag & CTA "GET SOLUTION"
+  // Horizontal Banner: "Life Problems?" with Green "FREE" Tag & CTA (DYNAMIC VIA CMS)
   Widget _buildLifeProblemsBanner() {
     final isHindi = languageService.isHindi;
+    final banner = appConfigService.config.lifeProblemsBanner;
+    final title = isHindi ? (banner.titleHi.isNotEmpty ? banner.titleHi : banner.title) : banner.title;
+    final subtitle = isHindi ? (banner.subtitleHi.isNotEmpty ? banner.subtitleHi : banner.subtitle) : banner.subtitle;
+    final buttonText = isHindi ? (banner.buttonTextHi.isNotEmpty ? banner.buttonTextHi : banner.buttonText) : banner.buttonText;
+
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Container(
@@ -1247,7 +1285,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       const SizedBox(width: 8),
                       Flexible(
                         child: Text(
-                          isHindi ? 'जीवन में परेशानियां?' : 'Life Problems?',
+                          title,
                           style: GoogleFonts.lato(
                             fontSize: 15,
                             fontWeight: FontWeight.bold,
@@ -1257,35 +1295,47 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    isHindi
-                        ? 'वैदिक समाधान एवं ज्योतिषीय मार्गदर्शन प्राप्त करें'
-                        : 'Explore automated Vedic remedies & guidance',
-                    style: GoogleFonts.lato(
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w500,
-                      color: const Color(0xFF7A604D),
+                  if (subtitle.isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      subtitle,
+                      style: GoogleFonts.lato(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w500,
+                        color: const Color(0xFF7A604D),
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
+                  ],
                 ],
               ),
             ),
             const SizedBox(width: 10),
             NeumorphicButton(
-              text: isHindi ? 'मार्गदर्शन देखें' : 'EXPLORE GUIDE',
+              text: buttonText,
               icon: Icons.arrow_forward_rounded,
               height: 38,
               borderRadius: 14,
               onTap: () {
-                showModalBottomSheet(
-                  context: context,
-                  isScrollControlled: true,
-                  backgroundColor: Colors.transparent,
-                  builder: (context) => const PanditChatModal(),
-                );
+                final target = banner.target;
+                if (target == '/chat' || target == '/pandit-chat') {
+                  showModalBottomSheet(
+                    context: context,
+                    isScrollControlled: true,
+                    backgroundColor: Colors.transparent,
+                    builder: (context) => const PanditChatModal(),
+                  );
+                } else if (target == '/consultation-flow' || target == '/consultation') {
+                  showModalBottomSheet(
+                    context: context,
+                    isScrollControlled: true,
+                    backgroundColor: Colors.transparent,
+                    builder: (context) => const ConsultationFlowModal(),
+                  );
+                } else if (target.startsWith('/')) {
+                  context.push(target);
+                }
               },
             ),
           ],
@@ -1453,6 +1503,17 @@ class _HomeScreenState extends State<HomeScreen> {
 
   // 4. ENHANCED TODAY'S PANCHANG WITH RICH DETAILS & CALENDAR LINK
   Widget _buildEnhancedPanchangSection() {
+    final isHindi = languageService.isHindi;
+    final now = DateTime.now();
+    const weekdaysEn = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+    const weekdaysHi = ['सोमवार', 'मंगलवार', 'बुधवार', 'गुरुवार', 'शुक्रवार', 'शनिवार', 'रविवार'];
+    const monthsEn = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const monthsHi = ['जनवरी', 'फ़रवरी', 'मार्च', 'अप्रैल', 'मई', 'जून', 'जुलाई', 'अगस्त', 'सितंबर', 'अक्टूबर', 'नवंबर', 'दिसंबर'];
+
+    final formattedDate = isHindi
+        ? '${weekdaysHi[now.weekday - 1]}, ${now.day} ${monthsHi[now.month - 1]} ${now.year}'
+        : '${weekdaysEn[now.weekday - 1]}, ${now.day} ${monthsEn[now.month - 1]} ${now.year}';
+
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Column(
@@ -1462,7 +1523,7 @@ class _HomeScreenState extends State<HomeScreen> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                "TODAY'S VEDIC PANCHANG",
+                isHindi ? "आज का वैदिक पंचांग" : "TODAY'S VEDIC PANCHANG",
                 style: GoogleFonts.lato(
                   fontSize: 12,
                   fontWeight: FontWeight.bold,
@@ -1473,7 +1534,7 @@ class _HomeScreenState extends State<HomeScreen> {
               GestureDetector(
                 onTap: () => context.go('/panchang'),
                 child: Text(
-                  'Full Calendar >',
+                  isHindi ? 'संपूर्ण कैलेंडर >' : 'Full Calendar >',
                   style: GoogleFonts.lato(
                     fontSize: 12,
                     fontWeight: FontWeight.bold,
@@ -1513,7 +1574,7 @@ class _HomeScreenState extends State<HomeScreen> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  'Bhadrapada Krishna Ekadashi',
+                                  formattedDate,
                                   style: GoogleFonts.lato(
                                     fontSize: 14,
                                     fontWeight: FontWeight.bold,
@@ -1523,7 +1584,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                   overflow: TextOverflow.ellipsis,
                                 ),
                                 Text(
-                                  'Shukla Paksha • Ujjain, MP',
+                                  isHindi ? 'दैनिक वैदिक पंचांग • भारत' : 'Daily Vedic Panchang • India',
                                   style: GoogleFonts.lato(
                                     fontSize: 11,
                                     color: const Color(0xFF8A7060),
@@ -1545,7 +1606,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Text(
-                        'AUSPICIOUS',
+                        isHindi ? 'शुभ समय' : 'AUSPICIOUS',
                         style: GoogleFonts.lato(
                           fontSize: 9,
                           fontWeight: FontWeight.bold,
@@ -1562,10 +1623,10 @@ class _HomeScreenState extends State<HomeScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceAround,
                   children: [
-                    _buildPanchangMiniMetric('Sunrise', '06:18 AM', Icons.wb_sunny_outlined),
-                    _buildPanchangMiniMetric('Sunset', '06:26 PM', Icons.wb_twilight),
-                    _buildPanchangMiniMetric('Nakshatra', 'Pushya', Icons.auto_awesome),
-                    _buildPanchangMiniMetric('Abhijit', '11:54 AM', Icons.check_circle_outline),
+                    _buildPanchangMiniMetric(isHindi ? 'सूर्योदय' : 'Sunrise', '06:18 AM', Icons.wb_sunny_outlined),
+                    _buildPanchangMiniMetric(isHindi ? 'सूर्यास्त' : 'Sunset', '06:26 PM', Icons.wb_twilight),
+                    _buildPanchangMiniMetric(isHindi ? 'नक्षत्र' : 'Nakshatra', isHindi ? 'पुष्य' : 'Pushya', Icons.auto_awesome),
+                    _buildPanchangMiniMetric(isHindi ? 'अभिजीत' : 'Abhijit', '11:54 AM', Icons.check_circle_outline),
                   ],
                 ),
 
@@ -1577,7 +1638,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     onPressed: () => context.go('/panchang'),
                     icon: const Icon(Icons.calendar_month, size: 16),
                     label: Text(
-                      'View Detailed Panchang & Calendar',
+                      isHindi ? 'विस्तृत पंचांग और कैलेंडर देखें' : 'View Detailed Panchang & Calendar',
                       style: GoogleFonts.lato(fontSize: 12, fontWeight: FontWeight.bold),
                     ),
                     style: OutlinedButton.styleFrom(

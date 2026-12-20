@@ -5,7 +5,7 @@ import pool from "../config/db.js";
 
 async function applyMigration0017() {
   console.log("==================================================");
-  console.log("SARV MANGAL — Executing Migration 0017 (App UI Configs)");
+  console.log("SERV MANGAL — Executing Migration 0017 (App UI Configs)");
   console.log("==================================================");
 
   let client;

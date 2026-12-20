@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// Centralized Design System — Color Palette for SARV MANGAL
+/// Centralized Design System — Color Palette for SERV MANGAL
 /// Allows instant global rebranding without touching screen business logic.
 class AppColors {
   // Primary Brand: Deep Sacred Saffron / Kesari

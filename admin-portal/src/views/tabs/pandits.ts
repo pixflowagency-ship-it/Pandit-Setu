@@ -589,7 +589,7 @@ export async function renderPanditsTab(container: HTMLElement): Promise<void> {
             ${
               action === "APPROVED" && !isMantraApproved
                 ? `<div style="background: rgba(220, 53, 69, 0.1); border: 1px solid var(--status-danger); border-radius: 6px; padding: 10px; margin-bottom: 12px; font-size: 13px; color: var(--status-danger);">
-                    ⚠️ <strong>Mantra Video Verification Pending</strong>: This applicant's mantra recitation video is currently <strong>${pandit.mantraRecordingStatus || "NOT SUBMITTED"}</strong>. In accordance with SARV MANGAL Vedic onboarding standards, administrators must review and approve their recitation video in the dossier before final authorization.
+                    ⚠️ <strong>Mantra Video Verification Pending</strong>: This applicant's mantra recitation video is currently <strong>${pandit.mantraRecordingStatus || "NOT SUBMITTED"}</strong>. In accordance with SERV MANGAL Vedic onboarding standards, administrators must review and approve their recitation video in the dossier before final authorization.
                    </div>`
                 : ""
             }
@@ -600,7 +600,7 @@ export async function renderPanditsTab(container: HTMLElement): Promise<void> {
                     <label class="form-label" for="rejection-reason">REJECTION REASON (REQUIRED)</label>
                     <textarea id="rejection-reason" class="form-textarea" rows="3" placeholder="Specify missing certification or document mismatch..."></textarea>
                    </div>`
-                : `<p style="color: var(--text-muted); font-size: 13px;">Approving this applicant will enable their profile for duty dispatch, booking requests, and Dakshina settlements across SARV MANGAL.</p>`
+                : `<p style="color: var(--text-muted); font-size: 13px;">Approving this applicant will enable their profile for duty dispatch, booking requests, and Dakshina settlements across SERV MANGAL.</p>`
             }
           </div>
           <div class="modal-actions">

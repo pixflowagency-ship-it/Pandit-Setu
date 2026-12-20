@@ -63,9 +63,10 @@ class _YajmanRegisterScreenState extends State<YajmanRegisterScreen> {
     });
 
     try {
-
-      final res = await ApiService.sendOtp(phone);
+      final res = await ApiService.sendOtp(phone, role: 'YAJMAN');
       final mockOtp = res['data']?['mockOtp'];
+      final challengeId = (res['data']?['challengeId'] ?? res['challengeId'])?.toString() ?? '';
+      UserData.activeChallengeId = challengeId;
       if (mockOtp != null) {
         debugPrint('\n==============================================');
         debugPrint('  🔑 DEV MODE OTP CODE: $mockOtp');
@@ -165,7 +166,7 @@ class _YajmanRegisterScreenState extends State<YajmanRegisterScreen> {
                                     ),
                                     const SizedBox(width: 10),
                                     Text(
-                                      'SARV MANGAL',
+                                      'SERV MANGAL',
                                       style: GoogleFonts.lato(
                                         fontSize: 20,
                                         fontWeight: FontWeight.bold,

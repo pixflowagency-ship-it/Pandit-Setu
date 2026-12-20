@@ -124,7 +124,7 @@ vi.mock("razorpay", () => {
   };
 });
 
-describe("SARV MANGAL Stage 3: Store Cart, Checkout & Product Orders", () => {
+describe("SERV MANGAL Stage 3: Store Cart, Checkout & Product Orders", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     process.env.RAZORPAY_KEY_ID = "rzp_test_key_dummy";

@@ -332,7 +332,7 @@ class AppUiConfig {
     AppSectionConfig(id: 'rarest_items', enabled: true, order: 7, title: 'Sacred Rarest Samagri', titleHi: 'दुर्लभ पूजन सामग्री'),
     AppSectionConfig(id: 'trending_rituals', enabled: true, order: 8, title: 'Trending Rituals', titleHi: 'लोकप्रिय अनुष्ठान'),
     AppSectionConfig(id: 'blog', enabled: true, order: 9, title: 'Vedic Wisdom & Insights', titleHi: 'वैदिक ज्ञान'),
-    AppSectionConfig(id: 'trust_badges', enabled: true, order: 10, title: 'Why SARV MANGAL', titleHi: 'सर्व मंगल क्यों'),
+    AppSectionConfig(id: 'trust_badges', enabled: true, order: 10, title: 'Why SERV MANGAL', titleHi: 'सर्व मंगल क्यों'),
   ];
 
   static const List<AppHeroSlide> defaultHeroSlides = [
